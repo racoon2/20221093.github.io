@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>세상 방법으로도 일하시다 · 말씀 클래스</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--ink:#1b1d21;--sub:#6b7280;--line:#e6e8ec;--accent:#12a37a;--accent-soft:#e7f6f1;--hl:#fff3b0}
+@media (prefers-color-scheme: dark){:root{--bg:#121417;--card:#1c1f24;--ink:#eceef1;--sub:#9aa1ab;--line:#2b2f36;--accent:#3cc99c;--accent-soft:#183a30;--hl:#5a4d10}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;height:100dvh;background:var(--bg);color:var(--ink);font-family:"Noto Sans KR",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+body{display:flex;flex-direction:column;max-width:720px;margin:0 auto}
+.top{flex:none;background:#000}
+.vid{position:relative;width:100%;aspect-ratio:16/9}
+.vid{max-height:38vh;width:min(100%,calc(38vh*16/9));margin:0 auto}
+.pbar{flex:none;position:relative;z-index:20;display:flex;align-items:center;justify-content:space-between;background:var(--card);padding:14px 14px calc(6px + env(safe-area-inset-bottom))}
+.pbar .line{position:absolute;left:0;right:0;top:0;height:3px;background:var(--line);pointer-events:none}
+.pbar .line i{position:absolute;left:0;top:0;bottom:0;width:var(--p,0%);background:var(--accent)}
+.pbar .line b{position:absolute;top:50%;left:var(--p,0%);width:13px;height:13px;margin:-6.5px 0 0 -6.5px;border-radius:50%;background:var(--accent)}
+.pbar .seek{position:absolute;left:0;right:0;top:-2px;height:20px;width:100%;margin:0;padding:0;opacity:0;cursor:pointer;-webkit-appearance:none;appearance:none;touch-action:none}
+.pbar .t{flex:1;font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums}
+.pbar .t.r{text-align:right}
+.pbar .btns{display:flex;align-items:center;gap:16px}
+.pbar .sk{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--sub);font:inherit;font-size:11px;cursor:pointer}
+.pbar .pp{flex:none;width:42px;height:42px;border-radius:50%;border:0;background:var(--accent);color:#fff;font-size:15px;cursor:pointer}
+.tabs .home{flex:none;width:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:var(--sub);text-decoration:none;font-size:10.5px;border-right:1px solid var(--line)}
+.tabs .home:active{color:var(--accent)}
+.mctl{display:none}
+.lm{border:1px solid var(--line);background:none;color:var(--sub);border-radius:999px;padding:4px 11px;font:inherit;font-size:12.5px;cursor:pointer;margin-left:6px}
+body.mini{display:flex!important;flex-direction:column;max-width:720px;height:100%;height:100dvh}
+body.mini .top{display:flex;align-items:center;gap:12px;padding:8px 12px;background:var(--card);border-bottom:1px solid var(--line)}
+body.mini .vid{flex:none;width:200px!important;background:#000;max-height:none;margin:0;border-radius:8px;overflow:hidden}
+body.mini .mctl{display:flex;flex:1;min-width:0;flex-direction:column;gap:6px}
+body.mini .head{display:none}
+body.mini .tabs,body.mini .scroll{border-left:0;margin:0}
+body.mini .scroll{flex:1}
+.mctl .mt{font-size:13px;font-weight:500;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mctl .mr{display:flex;align-items:center;gap:8px}
+.mctl .pp{flex:none;width:36px;height:36px;border-radius:50%;border:0;background:var(--accent);color:#fff;font-size:14px;cursor:pointer}
+.mctl .tm{font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums;flex:1}
+.mctl .ex{flex:none;border:1px solid var(--line);background:none;color:var(--sub);border-radius:999px;padding:5px 10px;font:inherit;font-size:12px;cursor:pointer}
+@media (min-width:900px){
+  .pbar{grid-column:1/3;grid-row:4}
+  body{max-width:1280px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(400px,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;height:100vh;height:100dvh;column-gap:0}
+  .top{grid-column:1;grid-row:1/3;background:#000;display:flex;align-items:center;justify-content:center}
+  .vid{max-height:none;width:100%}
+  .head{grid-column:1;grid-row:3;align-self:start;border-bottom:0;padding:14px 18px}
+  .head h1{font-size:20px}
+  .tabs{grid-column:2;grid-row:1;border-left:1px solid var(--line)}
+  .scroll{grid-column:2;grid-row:2/4;border-left:1px solid var(--line);background:var(--bg)}
+}
+.vid #yt,.vid iframe{position:absolute;inset:0;width:100%;height:100%}
+.head{flex:none;background:var(--card);padding:10px 14px;border-bottom:1px solid var(--line)}
+.hrow{display:flex;justify-content:space-between;align-items:center}
+.bm{border:1px solid var(--line);background:none;color:var(--sub);border-radius:999px;padding:4px 11px;font:inherit;font-size:12.5px;cursor:pointer}
+.bm.on{color:#fff;background:var(--accent);border-color:var(--accent)}
+.back{display:inline-block;font-size:13px;color:var(--accent);text-decoration:none;margin-bottom:4px;font-weight:500}
+.head h1{font-size:16px;margin:0 0 2px;line-height:1.35}
+.head .meta{font-size:12.5px;color:var(--sub)}
+.tabs{flex:none;display:flex;background:var(--card);border-bottom:1px solid var(--line)}
+.tabs button{flex:1;border:0;background:none;padding:11px 0;font:inherit;font-size:14.5px;color:var(--sub);border-bottom:2px solid transparent;cursor:pointer}
+.tabs button.on{color:var(--ink);font-weight:700;border-color:var(--accent)}
+.scroll{flex:1;overflow-y:auto;position:relative}
+section{display:none;padding:10px 14px 40px}
+section.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+.card h2{font-size:15px;margin:0 0 10px}
+.card p{margin:0;font-size:calc(15px * var(--fz,1));line-height:1.75}
+.kw{display:flex;flex-wrap:wrap;gap:6px}.kw span{font-size:13px;background:var(--accent-soft);color:var(--accent);padding:5px 10px;border-radius:999px}
+ol.pts{margin:0;padding:0;list-style:none;counter-reset:p}
+ol.pts li{counter-increment:p;position:relative;padding:0 0 14px 34px;font-size:15px;line-height:1.7}
+ol.pts li::before{content:counter(p);position:absolute;left:0;top:1px;width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center}
+ol.pts li b{display:block} ol.pts li small{color:var(--sub);font-size:13.5px}
+.chap a{display:flex;gap:12px;padding:9px 0;border-top:1px solid var(--line);text-decoration:none;color:var(--ink);font-size:14.5px}
+.chap a:first-child{border-top:0}
+.chap time{color:var(--accent);min-width:44px;font-weight:500;font-variant-numeric:tabular-nums}
+.tools{display:flex;gap:8px;align-items:center;padding:0 0 8px}
+.tools input{flex:1;font:inherit;font-size:15px;padding:10px 13px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);outline:none}
+.follow{flex:none;border:1px solid var(--line);background:var(--card);color:var(--sub);border-radius:999px;padding:8px 11px;font:inherit;font-size:12.5px;cursor:pointer}
+.follow.on{color:var(--accent);border-color:var(--accent)}
+.count{font-size:12.5px;color:var(--sub);min-height:0}
+.tip{font-size:12.5px;color:var(--accent);background:var(--accent-soft);border-radius:10px;padding:8px 12px;margin-bottom:6px}
+.seg{display:flex;gap:10px;padding:13px 4px;border-bottom:1px solid var(--line);border-radius:10px}
+.seg.now{background:var(--accent-soft)}
+.av{flex:none;width:30px;height:30px;border-radius:50%;background:var(--accent);color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.who{font-size:13px;color:var(--sub);margin-bottom:3px}
+.who button{border:0;background:none;color:var(--accent);font:inherit;font-size:13px;margin-left:6px;padding:0;cursor:pointer;font-variant-numeric:tabular-nums}
+.tx{font-size:calc(15.5px * var(--fz,1));line-height:1.85;word-break:keep-all}
+ol.pts li{font-size:calc(15px * var(--fz,1))!important}
+.gear{flex:none;border:1px solid var(--line);background:var(--card);color:var(--sub);border-radius:999px;padding:8px 11px;font:inherit;font-size:12.5px;cursor:pointer}
+.tools input{min-width:0;width:0}
+.setp .row{flex-wrap:wrap}
+.setp{display:none;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.setp.on{display:block}
+.setp .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.setp .lb{font-size:13.5px;font-weight:500}
+.fsz{display:flex;gap:4px}
+.fsz button{border:1px solid var(--line);background:none;color:var(--sub);border-radius:8px;min-width:38px;padding:6px 0;cursor:pointer;font-family:inherit}
+.fsz button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.setp .pv{margin-top:10px;font-size:calc(15.5px * var(--fz,1));line-height:1.8;color:var(--sub)}
+.w{cursor:pointer;border-radius:3px}
+.w.say{background:var(--accent);color:#fff}
+mark{background:var(--hl);color:inherit;border-radius:3px}
+.hide{display:none}
+.note{font-size:12.5px;color:var(--sub);line-height:1.6;padding:14px 4px 0}
+body.mini{display:flex!important}
+</style>
+</head>
+<body>
+<div class="top"><div class="vid"><div id="yt"></div></div><div class="mctl"><div class="mt"><a href="../sermon.html" style="color:var(--accent);text-decoration:none;margin-right:6px" aria-label="말씀 클래스로">←</a><span id="mtitle"></span></div><div class="mr"><button class="ex" id="ex">영상 크게</button></div></div></div>
+<div class="head">
+  <div class="hrow"><a class="back" href="../sermon.html">← 말씀 클래스</a><span><button class="bm" id="bm">☆ 저장</button><button class="lm" id="lm">🎧 듣기 모드</button></span></div>
+  <h1>세상 방법으로도 일하시다</h1>
+  <div class="meta">열왕기하 8장 7~15절 · 임헌규 담임목사 · 세종월드교회 수요예배 · 2026. 12. 2</div>
+</div>
+<nav class="tabs"><a class="home" href="../sermon.html" aria-label="홈으로"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg><span>홈</span></a><button class="on" data-t="txt">스크립트</button></nav>
+<div class="scroll" id="scroll">
+<section id="txt" class="on">
+  <div class="tip">💡 단어를 누르면 영상이 그 부분부터 재생돼요</div>
+  <div class="tools"><input id="q" type="search" placeholder="스크립트 검색"><button class="follow on" id="follow">따라가기 ON</button><button class="gear" id="gear" aria-label="설정">⚙</button></div>
+  <div class="setp" id="setp"><div class="row"><span class="lb">글자 크기</span><div class="fsz" id="fsz"></div></div><div class="pv">하나님은 예배하는 자를 찾으십니다. 아멘.</div><div class="row" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)"><span class="lb">건너뛰기 시간</span><div class="fsz" id="skp"></div></div></div>
+  <div class="count" id="cnt"></div>
+  <div id="list"></div>
+  <p class="note">유튜브 자동 자막을 바탕으로 정리했습니다. 잘못 인식된 성경 인명·지명 등은 바로잡았습니다. 단어별 재생 위치는 문단 시간을 기준으로 계산한 값이라 몇 초 정도 차이가 날 수 있어요.</p>
+</section>
+
+</div>
+<div class="pbar">
+  <div class="line" id="line"><i></i><b></b></div>
+  <input class="seek" type="range" id="sk" min="0" max="1000" value="0" aria-label="재생 위치">
+  <span class="t" id="tm">0:00</span>
+  <div class="btns">
+    <button class="sk" id="bk" aria-label="10초 뒤로">-10</button>
+    <button class="pp" id="pp" aria-label="재생/일시정지">▶</button>
+    <button class="sk" id="fw" aria-label="10초 앞으로">+10</button>
+  </div>
+  <span class="t r" id="td">0:00</span>
+</div>
+<script>
+const VID="r3ZdjcPhqps", END=1858;
+const T=[["0:00", "열왕기하 8장 7절에서 15절입니다. 엘리사가 다메섹에 갔을 때에 아람 왕 벤하닷이 병들었더니 왕에게 들리기를 하나님의 사람이 여기 이르렀나이다 하니 왕이 하사엘에게 이르되 너는 손에 예물을 가지고 가서 하나님의 사람을 맞이하고 내가 이 병에서 살아나겠는지 그를 통하여 여호와께 물으라. 하사엘이 그를 맞이하러 갈새 다메섹의 모든 좋은 물품으로 예물을 삼아 가지고 낙타 사십 마리에 싣고 나아가서 그의 앞에 서서 이르되 당신의 아들 아람 왕 벤하닷이 나를 당신에게 보내 이르되 나의 이 병이 낫겠나이까 하더이다 하니 엘리사가 이르되 너는 가서 그에게 말하기를 왕이 반드시 나으리라 하라. 그러나 여호와께서 그가 반드시 죽으리라고 내게 알게 하셨느니라 하고 하나님의 사람이 그가 부끄러워하기까지 그의 얼굴을 쏘아보다가 우니 하사엘이 이르되 내 주여 어찌하여 우시나이까 하는지라 대답하되 네가 이스라엘 자손에게 행할 모든 악을 내가 앎이라. 네가 그들의 성에 불을", [[0, 0.0], [4, 9.0], [15, 18.0], [30, 27.0], [38, 34.0], [53, 43.0], [69, 52.0], [79, 59.0], [95, 68.0], [107, 76.0]]], ["1:22", "지르며 장정을 칼로 죽이며 어린 아이를 메치며 아이 밴 부녀를 가르리라 하니 하사엘이 이르되 당신의 개 같은 종이 무엇이기에 이런 큰일을 행하오리이까 하더라. 엘리사가 대답하되 여호와께서 네가 아람 왕이 될 것을 내게 알게 하셨느니라 하더라. 그가 엘리사를 떠나가서 그의 주인에게 나아가니 왕이 그에게 묻되 엘리사가 네게 무슨 말을 하더냐 하니 대답하되 그가 내게 이르기를 왕이 반드시 살아나시리이다 하더이다 하더라. 그 이튿날에 하사엘이 이불을 물에 적시어 왕의 얼굴에 덮으매 왕이 죽은지라 그가 대신하여 왕이 되니라. 아멘. 아멘. 예. 우리 옆사람하고 인사 한번 나눕시다. 만나 만나서 반갑습니다. 우리 인사 한번 하시죠. 예. 고맙습니다. 반갑습니다.", [[0, 82.0], [18, 91.0], [35, 101.0], [59, 114.0], [74, 122.0], [76, 123.0]]], ["2:13", "여러분, 오늘은 세상 방법으로도 일하시다라는 제목으로 하나님 말씀을 증거하도록 하겠습니다. 어, 아람왕 벤하닷이 죽을 병에 걸렸습니다. 에, 왕이 어, 하사엘에게 불렀습니다. 그러면서 하나님의 사람 엘리사가 왔다고 하는데 그가 어이 그가 내 병을 고칠 수 있는지 어 하나님 앞에 물어보 물어보라고 말해 주라라고 얘기를 했습니다. 엘리사가 하사엘에게 어 뭐라고 말했냐면 하나님이 당신의 왕을 반드시 낫게 하실 것입니다. 라고 얘기했습니다. 어 아주 뭐 좋은 얘기 아닙니까? 병걸렸을 때 하나님께서 회복시켜 주시겠다라고 말씀하시는 것만큼 축복은 없습니다. 여러분 기도할 때 뭐가 필요하죠? 하나님의 응답이 중요한 거 아닙니까? 하나님께서 내 기도를 들으셨다라는 것을 우리가 굉장히 소중하고 또 굉장히 경외하는 마음이 필요하지 않을까요? 어 하나님이 나를 고치신다더라.", [[0, 133.0], [12, 142.0], [21, 148.0], [38, 158.0], [51, 167.0], [64, 174.0], [77, 182.0], [90, 190.0]]], ["3:17", "하나님이 나에게 오늘 기도의 제목에 응답해 주시더라. 이게 우리에게는 굉장히 소원 같은 겁니다. 근데 오늘 어 벤하닷도 동일한 얘기 아닙니까? 어, 병을 고쳐 준다고 얘기한 소리를 하사엘이 듣습니다. 근데 그걸로 딱 끝냈으면 기분 좋게 갔을 건데 엘리사가 그다음 말을 흐립니다. 뭐라고 그러냐면 그런데 벤하닷은 죽습니다라고 해요. 하나님이 그의 병을 고쳐 줬는데 벤하닷은 죽습니다. 이게 무슨 얘기예요? 고쳐졌는데 왜 죽죠? 근데 그다음 얘기가 뭐냐면 어 엘리사가 하사엘을 계속 쳐다보고 있습니다.", [[0, 197.0], [9, 204.0], [20, 210.0], [40, 221.0], [53, 232.0], [64, 241.0]]], ["4:05", "쳐다보고 있습니다. 뚫어지게 상대방이 부끄러워할만큼 쳐다보는 거예요. 좀 이상하죠? 그런 경험이 있을 수도 있겠지만 쳐다봅니다. 그러고 난 다음에 엘리사가 하사엘에게 이렇게 얘기합니다. 하나님께서 당신의 왕을 고쳐 주시지만 당신이 그를 죽일 겁니다. 참 무서운 얘기죠. 당신이 그를 죽일 겁니다. 하나님께서 당신을 아람의 왕으로 세우셨습니다. 그랬더니 하사엘이 뭐라고 얘기합니까? 어 13절에 보니까 하사엘이 이르되 당신의 개 같은 종이 무엇이기에 이런 큰 일을 행하오리까 하더라. 엘리사가 대답하되 여호와께서 네가 아람 왕이 될 것을 내게 알게 하셨느니라 하더라라면서 어 하나님께서 벤하닷을 병에서 고쳐 주시지만 어 하사엘이 쿠데타를 일으켜서 뭡니까? 그렇죠. 오늘 벤하닷을 죽여 버린다. 이렇게 하는게 하나님의 말씀이었습니다.", [[0, 245.0], [15, 254.0], [25, 263.0], [31, 269.0], [43, 277.0], [47, 280.0], [63, 288.0], [74, 295.0], [83, 303.0]]], ["5:12", "아, 참 착잡한 심령 아닙니까? 그리고 어 그리고 난 다음에 어 그리고 난 다음에 어 하사엘이 왕한테 갑니다. 벤하닷에게 가서 뭐라고 말하냐면 하나님께서 고쳐 주신다고 했습니다. 그렇게 엘리사가 얘기했습니다. 그러고 딱 끝나요. 그리고 그다음 날 이튿날에 하사엘이 이불을 물에 적셔서 왕의 얼굴을 덮어 버립니다. 그리고 자기가 왕이 됩니다. 이게 오늘 본문에 끝나는 내용입니다. 여러분, 우리는 전쟁사 아니면 뭐 대하드라마 이런 역사적인 걸 볼 때 이런 일들을 많이 여러분 보지 않았습니까? 그죠? 쿠데타를 일으키면서 그 전에 있었던 왕을 죽이고 자기가 왕이 되고 신복이었던 사람들이잖아요. 그렇죠?", [[0, 312.0], [5, 315.0], [14, 323.0], [32, 334.0], [47, 343.0], [61, 351.0], [76, 360.0]]], ["6:05", "그런 사람들이 그런 일들을 병행합니다. 세상에서 참 이래도 되나라는 생각이 들만큼 그렇습니다. 특별히 우리 어 이스라엘과 유다라는 두 나라를 분열왕국 되면서 두 나라를 볼 때 어 그 왕들의 순서 왕들이 자꾸 죽고 바뀌는 게 엄청나게 많지 않습니까? 북 이스라엘은 어마어마합니다. 뭐 뭐 3일 왕한 사람도 있잖아요. 이게 무슨 얘긴가 싶을만큼 서로 죽이고 물고 뜯고 싸우고 그럽니다. 여러분 세상을 우리가 볼 때 정말 하나님께서이 세상을 움직이고 다스리시는게 맞는 거냐라는 것에 우리 성도들은 아멘이라고 하지만 사실은 마음속에서는 아멘이라는 인정하지 못하는 부분도 있습니다. 왜 그러냐면 하나님께서이 세상을 이렇게 멋있게 만들어 내셨다면 왜 이런 일이 생길 건가라는 거잖아요. 그죠? 우리 아내가 하지 말라고 했는데 엊그저께도 세종에서 무서운 일이 벌어졌잖아요. 그죠? 다 매스컴을 통해서 다 알고 있고 그렇잖아요. 이게 무슨 일인가 싶지 않아요. 왜 하나님 이렇게 일을 우리는 늘 고민합니다. 하나님 왜 일을 이렇게 하십니까? 그죠?", [[0, 365.0], [12, 373.0], [26, 383.0], [42, 392.0], [57, 399.0], [70, 406.0], [79, 413.0], [93, 421.0], [107, 430.0], [122, 437.0]]], ["7:22", "하나님이 일을 왜 이렇게 어렵게 하십니까? 그리고 왜 하나님을 믿는 성도들이 두려워해야 합니까? 안전하게 우리를 지켜 주시고 보호해 주시는 하나님의 손길을 기다립니다. 그게 우리 마음속에 있는 기도 제목과 평안을 추구하고 있는 하나님을 의지하는 우리의 신앙 아닙니까? 그럼에도 불구하고 우리는요 늘 쉽게 우리의 신앙이 좋아질 거를 기대할 수 없을만큼 성경은 무서운 이야기들로 쌓여 있습니다. 쉽게 기대할 수 없을만큼 우리가 그냥 믿으면 되지라는 걸로 끝내는게 아니라 성경은 너무 무시무시한 얘기들이 있습니다. 너무 무시무시한 얘기들이. 이 이 무시무시한 얘기들은 오늘 우리에게는 상관없는 얘기처럼 느껴지지만 오늘 우리 현실 속에서도이 무시무시한 얘기는 우리에게 이어져 올 수도 있다는 사실 여러분 기억하셔야 됩니다. 요즘에 어 어떤 범죄와의 이런 기들이 있을 때 너무 무섭잖아요. 또 소름 끼치기도 하고 어떻게 사람으로서 그렇게 할 수 있을까라고 하는 것의 마음에 굉장히 두려움도 있고 부담도 있고 또 하나님 앞에 기도할 수 있는 제목이 되기도 합니다. 그럼에도 불구하고 세상은 어", [[0, 442.0], [13, 451.0], [22, 457.0], [36, 465.0], [53, 476.0], [66, 483.0], [77, 491.0], [90, 500.0], [105, 507.0], [120, 516.0]]], ["8:45", "좋은 일보다는 더 안 좋은 사건들로 끊임없이 일어나고 있습니다. 그죠? 어제도 또한 사건이 또 일어난 거 아시잖아요. 그저께도 일어나고 어제도 일어났고 그죠? 계속 이게 왜 이루어지어라는 생각이 들만큼 안전한 곳은 하나도 없더라. 맞습니다. 세상은 안전한 곳은 없습니다. 단지이 불완전한 것 속에 나를 만드시고 창조하시고 나를 하나님의 자녀로 삼아 주신 하나님이 나를 다스리고 통치하고 지배하시고 이끌어 가시는 것에 우리가 안도감이 있어야 됩니다. 아멘. 그죠? 왜? 그분이 나를 붙잡아 주잖아요. 그분이 나를 지키시잖아요. 아멘.", [[0, 525.0], [10, 532.0], [25, 539.0], [33, 545.0], [48, 554.0], [61, 564.0], [62, 565.0]]], ["9:31", "그분은 졸지도 않고 죽으시지도 않는데잖아요. 아멘. 이것만큼 정확한게 어디 있어요? 그죠? 어. 하나님은 나의 반석이시니 하나님은 나의 요새시니 하나님은 나의 피할 바위시니 어 다윗은 시편에서 하나님을 여러 방법으로 인정하고 무릎 꿇고 기도합니다. 왜 그랬을까요? 그 어려움과 위태한 일들이 너무 많이 벌어졌잖아요. 다윗이 전쟁으로 인해서 만들어 준 왕 아닙니까? 매 순간마다 전쟁 때문에 골머리를 썩었고 갑자기 누군가가 쳐들어와서 나를 죽일 거라는 두려움이 있고 그죠? 여러분 다윗의 생애를 보면 여러분들은 무슨 생각이 듭니까?", [[0, 571.0], [10, 578.0], [20, 586.0], [28, 593.0], [41, 601.0], [56, 609.0]]], ["10:19", "어 다윗은 17살 때 어 블레셋과의 전쟁 속에서 아버지가 다윗을 보내잖아요. 보내 가지고네 형들이 안전한 집 좀 보고 와라 하고 갔는데 가서 보니까 어떤 일이 벌어집니까? 어떻게 하나님을 믿는 이스라엘 군대가 맥을 못 추냐 이거죠. 그게 다윗은 굉장히 큰 어 거룩한 분노였단 말이에요. 어떻게 하나님의 자녀들이 저렇게 할례받지 못한 블레셋 군대 앞에서 쩔쩔맬 수가 있는가? 그게 다윗이 신앙이었어요. 그래서 가서 뭐라 합니까? 야, 세상에이 나라에 저런 저런 저런 녀석 하나를 이길 수 없어서 끙끙대는 게 이스라엘 백성들이구나. 그러면서 왕에게 가서 사울왕이여 내가 저놈을 붙르고 오겠습니다. 이렇게 하고 정말 가서 아무것도 안 들고가 가지고 어 물 물매하고 돌멩이 하나 들고가 가지고 그 덩치큰 골리앗을 물리치고 아 블레셋을 무너뜨리고 이스라엘의 승리를 만들어내는 아주 쾌거를 일으키는 장군으로 등급이 되잖아요. 그거 몇 번 전쟁 치렀더니 어떤 소문이 납니까? 사울은 천천이요 다윗은 만만이라는 소문이 나잖아요. 사울은 전쟁에 나가서 천명을 죽였다면 다윗은 전쟁에 나가서 만 명을 죽이는", [[0, 619.0], [11, 628.0], [27, 635.0], [43, 644.0], [58, 654.0], [69, 661.0], [83, 670.0], [99, 678.0], [113, 688.0], [127, 696.0]]], ["11:44", "사람이죠. 훨씬 크죠. 그때부터 사울은 두려워하기 시작합니다. 왜 그럴까요? 국민 백성들이 다 저렇게 말하면 결국은 뭐가 되는 거죠? 이젠이 다윗이 나 죽이는 거 외에는 없겠구나. 아, 이러면서 무서움과 떨림과 두려움으로 지내지요. 그러고 나서 틈만 뭐 하게 되죠? 다른 나라를 물리치고 전쟁을 일으킨 왕이 아니라 그 조만한 다윗을 죽이려고 전 군대를 일으키는 쪼절한 왕으로 등장합니다. 그다음부터는 누구 죽이려고? 다윗 죽이려고 군대를 일으키고 막 그러죠. 이 참 챔피언으로도 아닙니까? 그런 많은 역경들을 겪고 어디로 가죠? 이제는 결국에는 블레셋으로 도망갑니다. 이 창피한 일이죠.", [[0, 704.0], [18, 714.0], [32, 723.0], [49, 732.0], [54, 737.0], [67, 745.0]]], ["12:33", "블레셋을 죽여서 블레셋을 물리쳐서 영웅이 된이 사람이 결국에는 자기 나라에서 대접을 못 받고 도망가서 블레셋에 숨어 있는 거 아닙니까? 그리고 난 다음에 블레셋에 그 당시에 아기스 왕이 통치하는데 아기스 왕 앞에 있는 다윗 어떻게 됩니까? 그때부터는 병신처럼 침을 질질 흘리는 사람으로 세워졌습니다. 왜요? 잘못했다가는 그 많은 블레셋 사람들이 뭐라 합니까? 왕이여 다윗을 그냥 내려두면 안 됩니다. 저놈은 우리의 영웅인 골리앗을 단번에 물리친 무서운 놈입니다. 이놈을 없애서 후환을 없앱시다. 이러면서 너도 나도 난리를 치는데 그때 다윗은 현명하게 살려고 하는 의지가 보이는 연기를 잘하죠. 입에서 침이 줄줄 나오고 병신처럼에 이러고 있고 눈동자가 맛한 것처럼 있고 그런 숨어를 겪으면서 자기의 목숨을 연명합니다.", [[0, 753.0], [19, 765.0], [35, 773.0], [43, 778.0], [58, 787.0], [68, 796.0], [83, 804.0]]], ["13:35", "그리고 시간이 좀 지나고 나니까 아 보기 좋게 또 블레셋과 이스라엘이 전쟁이 일어납니다. 전쟁이 일어납니다. 그리고 난 다음에 그 전쟁에서 이스라엘의 사울은 앞에서 전쟁을 이렇게 등장해 놓고 나중에는 전쟁에서 전사하고 죽지 않습니까? 요나단도 같이 자기 아들 요나단도 죽습니다. 그러고 난 다음에 그다음에 다윗이 등극을 합니다. 다윗이 등극을 하고 이스라엘과 연합해 가지고 남북 왕조의 왕이 됩니다. 그러면 그다음부터 얼마나 순탄할까요? 그다음부터 왕이 됐으니까 이제 못 할게 없잖아요. 그 전에는 쫄병이라서 왕 앞에서 맨날 도망다니고 숨어 다니고 피해다니고 할 수밖에 없는 연약한 다윗입니다.", [[0, 815.0], [14, 822.0], [32, 833.0], [42, 840.0], [55, 849.0], [59, 852.0], [73, 861.0]]], ["14:26", "그리고 그다음에 왕이 됐고 남부의 하나의 왕이 됐다면 그때부터는 등등해야 되지 않을까요? 기세 등등해야 되잖아요. 그때부터는 강성한 자기 카리스마가 나와야 되기도 하지만 또 올바르게 나라를 이끌어갈 수 있는 그런 것들을 만들어 내야 되는데 다윗이 제일 먼저 한게 뭡니까? 제일 먼저 한게 하나님 하나님 제가 이제 왕이 됐으니까 제가 하나님 성전을 지어 드리겠습니다. 그러면서 하나님 성전 지어 드리겠다고 얘기하는데 하나님께서 너 하지 마. 하지 마. 네가 짓는 성전에 내가 거기 안 있는다. 짓지 마. 그 거부하십니다.", [[0, 866.0], [13, 874.0], [22, 880.0], [33, 888.0], [52, 900.0], [62, 905.0]]], ["15:12", "그리고 어떻게 할까요? 너나 잘하세요. 옆 사람 빨리 인사하세요. 너나 잘하세요. 그지? 이 이 굉장히 중요한 얘긴데 당신이나 잘해. 너나 잘해라. 다윗아 너나 잘해라. 너나 나 걱정할 필요 없다. 내 성전 지어 줄 필요 없다. 너나 잘해라. 그리고 난 다음에 그다음날 그다음 장으로 바로 넘어가면 어떤 일이 벌어져요? 다윗은요. 자기가 왕이라는 것을 보여 주기 시작합니다. 그게 뭡니까? 자기의 자기를 위해서 싸우는 우리아 장군 우리아의 마누라를 겁탈하죠. 강간을 합니다. 어, 왕궁에는 수많은 여자들이 있었습니다. 엄청나게 많은 여자들, 아리따운 여자들, 처녀들이 다윗을 기다리고 있는데 아, 자기가 자기를 위해서 싸우는 장수의 부활를 전쟁하고 있는 그 장수의 부하의 아내를 건들어서 임신을 시키죠.", [[0, 912.0], [9, 915.0], [25, 925.0], [37, 930.0], [56, 939.0], [68, 951.0], [80, 959.0]]], ["16:12", "그러면서 자기 인생이 처절함을 느낍니다. 가족끼리 싸움이 나서 큰날이 안 보니 큰날이 죽어 버리고 그죠. 그리고 셋째인 압살롬이 반역을 일으켜서 아버지 아버지 내가 죽이고 왕이 되겠다고 반역을 일으키고 그거를 다윗의 가장 소중한 장수인 요압이 소중한 아들을 죽여 버리잖아요. 이 가정에 엄청난 비극을 만들어 내죠. 엄청난 비극을. 그리고 난 다음에 나중에 끝에 가서 어떤 일이 벌어지죠? 그렇죠. 여호와는 나의 목자가 되시니 내가 부족함이 없으리다. 시편 23편을 그때 끄집어 그때 만듭니다. 다윗이 인생의 말년에 있어서이 모든 파란만장한 인생을 끝내고 마지막에 가서 여호와가 나의 목자가 되시니 내가 부족함이 없습니다. 그때 다윗은 깨닫습니다. 뭘 깨닫냐면 내가 지금까지 죄를 별로 짓지 않았던 것이 내가 착하고 믿음이 좋고 신앙이 좋아서 못 짓는게 아니라 죄를 지을 수 있는 능력과 실력이 없어서 못했구나.", [[0, 972.0], [14, 981.0], [24, 988.0], [34, 996.0], [44, 1003.0], [56, 1010.0], [70, 1018.0], [83, 1026.0], [98, 1036.0], [109, 1043.0]]], ["17:28", "그 능력과 실력이 만들어지니깐 그때서 바로 야 네 마누라 내 마누라야. 내가이 나라의 왕이야. 네 네 아내도 내 거야. 이게 만들어지더라는 거예요. 이게 만들어지더라는 거예요. 그때 다윗이 깨닫는게 그거였죠. 내가 힘이 없어서 죄를 짓지 못했구나. 내가 죄를 지을 힘과 능력이 있으니까 내가 그렇게 사람 같지 않는 인간의 행동을 했구나. 그러고 나서요 그리고 나서 나중에 아 우리아를 불러 가지고네 아내랑 동침하고 해서 죄를 무마시키려고 했는데 그 우리아가 자기만으로 앉아고 다시 전적으로 나가죠. 그러고 나니까 이게 들통날까 봐 요압에게 편지를 보내 가지고 우리아를 전쟁의 체 앞에 세워서 공을 싹 해라. 그리고선 죽여 버린 일이 벌어지죠. 그것까지도 숨겨지는 다윗.", [[0, 1048.0], [11, 1056.0], [25, 1066.0], [29, 1069.0], [43, 1078.0], [49, 1082.0], [62, 1090.0], [75, 1099.0]]], ["18:32", "거기까지도 숨겨지잖아요. 다윗은요. 죄졌을 때 가서 회개했어야 되잖아요. 죄졌을 때 용 하나님 앞에 용서 빌어야 되는 거 아닙니까? 근데 그것마저도 숨기고 있는 다윗 아닙니까? 그리고 그것을 은폐하려고 우리아를 전쟁에 가장 최전방에 내보내 갖고 죽게 만들고 그리고 자기는 아무것도 아닌 것처럼 보란듯이 밧세바야 얼렁 들어와서 내 아내가 되자. 그러면서 밧세바를 데리고 들어옵니다. 그러면서네 남편은 전쟁이 등해서 죽었다. 나도 슬프지만 그래도 내가 너를 책임져야 될 거 아니냐? 얼롱 와라. 그리고서는 책임진다고 자기 마누라로 세워놨잖아요. 그게 다윗입니다.", [[0, 1112.0], [8, 1118.0], [23, 1124.0], [32, 1131.0], [47, 1141.0], [51, 1145.0], [66, 1152.0]]], ["19:19", "어디 믿음이 좋고 어디 신앙이 좋고 어디 하나님 앞에 나는 순결하고 정직하고 죄없다고 말할 수 있는 사람이 몇이나 있을까요? 다윗도 와르르 무너진 인생 아닙니까? 여러분, 하나님 앞에 세워지는 우리의 삶 속에서 오늘 세상 방법으로 모든 일들을 일관하지만 하나님은 그 세상 방법으로 모든 일들을 끝내려고 하는 당신의 백성들을 하나님의 방법으로 저를 바꿔 놓고 역전시켜 놓겠다고 하는 그 마음의 의지가 엄청 강하십니다.", [[0, 1159.0], [11, 1166.0], [19, 1173.0], [24, 1177.0], [32, 1183.0], [42, 1191.0], [52, 1198.0]]], ["20:05", "여러분 아시겠습니까? 그래서 우리가 아무리 못한 걸 가도 하나님은 우리를 끌고 오십니다. 그리고 붙들고 오십니다. 아멘. 우리가 아무리 어두운 길을 간다 할지라도 하나님은 우리를 데려오고 살리십니다. 아멘. 잊어먹지 마십시오. 그리고 포기할 필요 없습니다. 왜 그럴까요? 마지막까지 하나님은 그를 살리시잖아요. 여러분 안 그렇습니까? 예수님 보십시오. 누가 오죠? 갑자기 마리아가 마르다가 막 달려 갖고 예수님 예수님 우리 오라버니가 죽게 생겼습니다. 그러잖아요. 예수님 뭐라 하죠? 지금은 못 가. 내가 일 끝나고 갈테니까 너네들이 먼저 가. 그리고 나중에 가시죠.", [[0, 1205.0], [2, 1207.0], [15, 1215.0], [16, 1216.0], [27, 1222.0], [35, 1226.0], [44, 1235.0], [46, 1237.0], [59, 1245.0], [65, 1249.0]]], ["20:54", "갔더니 도착하니까 어떤 일을 벌어져요? 그렇죠. 죽은지가 3일이 됐대잖아요. 나사로가 죽은지가 3일이 됐대요. 살릴 수 있는 일이 없어진 거예요. 인간적인 면으로 볼 때 살릴 수 있는 방법이 없어진 거예요. 그때 마르다와 마리아는 무슨 생각을 갖고 있죠? 예수님이 조금만 일찍 왔으면 우리 오라비가 죽지 않았습니다라고 얘기하죠. 조금만 일찍 왔으면 예수님이 늦게 와서 오라비가 죽었다는 것처럼 느껴지는 거. 예수님이 일찍 왔으면 안 돌아갔을 거 아니에요, 오라비가. 근데 예수님이 늦게 와 가지고 오라비가 죽었다는 것처럼 예수님에게 모든 잘못을 돌리는 느낌이 드는 그 현장.", [[0, 1254.0], [12, 1261.0], [30, 1269.0], [45, 1279.0], [56, 1286.0], [71, 1293.0]]], ["21:39", "그러면서 나사로가 죽었다는 말이 예수님은 순간적으로 눈물을 흘리죠. 그렇지만 어떡하 답니까? 예수님은 지금 뭐 하러 왔죠? 나사로 살리러 온 거예요. 죽은 자를 어떻게 살려요? 돼 갖고 썩은 냄새, 시체 냄새가 풍긴다고 하는데 여러분, 그건 우리 생각인 거 아십니까? 세상에 많은 일들이 다 세상의 세상적인 방법, 세상적인 일, 세상적인 경험, 세상적인 어떤 문제들이 다 뭡니까? 내 생각입니다. 사람의 말입니다. 그런데 그때 예수님께서 뭐라고 합니까? 돌문에 갇혀 있는 무덤 속에 갇혀 있는 나사로에게 뭡니까? 나사로야 얼렁 일어나 나오거라. 네가 왜 거기 있느냐? 그러면서 끄집어내시죠. 손으로요? 아니요.", [[0, 1299.0], [8, 1306.0], [24, 1313.0], [38, 1320.0], [56, 1330.0], [58, 1332.0], [72, 1339.0]]], ["22:27", "말로요. 일어나 했더니 나사로가 밖에서 안에서 돌문을 박차고 나와 갖고 칭칭 감은 몸으로 배몸으로 나와 가지고서 있는 거잖아요. 누구 앞에? 예수님 앞에서 있잖아요. 아 동생들이 기절 초풍했을 거예요. 이게 무슨 일이야? 그때 예수님이 유명한 얘기했죠. 나는 부활이고 생명이니 나를 믿는 자는 나를 믿는 자는 죽어도 살 죽어도 살겠고 무릇 살아서 나를 믿는 자는 영원히 죽지않 영원히 죽지 않 죽지 않는다고 얘기하죠. 이것을 네가 믿느냐? 예. 내가 믿습니다. 여러분들 그게 우리 믿음이에요. 아멘. 믿음은 포기가 없는 겁니다. 아멘. 아멘.", [[0, 1347.0], [20, 1358.0], [28, 1366.0], [31, 1370.0], [44, 1377.0], [65, 1386.0]]], ["23:14", "믿음은 마지막까지 하나님의 은혜를 기다리고 하나님의 능력을 기다리고 하나님의 일하심을 기다리는 겁니다. 아멘. 그 일하심 속에서 하나님이 나를 살려내고 하나님이 내 가족을 살려내고 하나님이 내 문제를 해결해 주실 거라는 확고한 믿음을 끝까지 변치 않고 주님을 만나고 가는 성도. 거기에 여러분들 신앙이 그겁니다. 아멘. 아멘. 거기가 있습니다. 신앙이 그겁니다. 오늘 다윗은 마지막까지 뭘 끄집어냈죠? 여호와가 나의 목자가 되시니 내가 부족함이 없습니다. 그 말하니까 새삼스럽게 느껴지더라고요. 왜? 나는 왕이니 내가 부족함이 없으리로다. 이래도 되거든요. 근데 왕이 돼도 부족함이 있더라는 거예요. 왕이 돼도 문제가 생기더라는 거예요. 왕이 돼도 벤하닷도 왕이 됐는데도 죽더라는 거예요.", [[0, 1394.0], [13, 1401.0], [28, 1409.0], [38, 1416.0], [48, 1426.0], [60, 1434.0], [76, 1443.0]]], ["24:10", "병이 생기더라는 거예요. 병은 그런 높은 지위가 아닌 사람만 있는 줄 아는데 나아만도 얼마 전에 문둥병으로 있는 거 고쳐 놨잖아요. 병은 누구나 상관없더라고요. 어떤 사람과도 상관없더라고요. 그런데 하나님은 고치시는 하나님. 하나님은 바꾸시는 하나님. 하나님은 우리의 기도를 들으시는 하나님. 아멘. 거기에 우리가 주님을 만나는 기적이 일어나는 겁니다. 아멘. 여러분, 기도는요. 내 문제를 해결하러 왔겠지만은요. 제가 처음에 시작할 때 기도 얘기하면서 얘기했죠. 주기도문 얘기하면서. 기도는 내 문제를 가지고 오지만 기도는 하나님이 너를 보고 싶어서 성전으로 오라고 말씀하시는 거예요.", [[0, 1450.0], [20, 1462.0], [23, 1465.0], [38, 1475.0], [39, 1476.0], [47, 1482.0], [60, 1488.0]]], ["25:01", "오늘따라 기도하고 싶습니다. 하나님이 보고 싶은 사람이라는 거예요. 너 내 성전에 얼렁 오거나 내가 너한테 할 말이 있다. 그러는 거 아닙니까? 오늘 그 마음들이 여러분 안에 열려 놓으셔야 됩니다. 아멘. 자꾸 현실을 보고 자꾸 앞에 있는 문제를 보고 절망하고 좌절할게 아니라 그 문제를 뚫고 나가는 하나님의 믿음이 우리에게 왕성하게 바뀌셔야 됩니다. 아멘. 그러지 않으면 자꾸 우리는 주저앉게 됩니다. 상황이 그래, 환경이 그래. 내가이 모양이야, 내가 이래, 내가 이런 사람이야. 그런 말들이 여러분들의 문제를 해결할 수 없다는 걸 알잖아요. 우리의 문제를 해결하는 건 나는 부활이요 생명이니 하는 예수 그리스도의 말씀인 걸 믿으시길 바랍니다. 아멘. 이게 있어야 우리가 사는 거예요.", [[0, 1501.0], [21, 1511.0], [29, 1515.0], [45, 1523.0], [52, 1528.0], [62, 1533.0], [81, 1542.0]]], ["25:50", "나는 부활이요 생명이니 나를 믿는 자는 죽어도 살겠고 무릇 살아서 나를 믿는 자는 영원히 죽지 아니하니라. 이것을 내가 믿느냐라고 하는 그 믿음 안에 여러분들은 굳세게 아멘하고 달려가야 됩니다. 아멘. 아멘. 오늘 그게 우리 신앙이 돼야 여러분들은 믿음이 단단해지는 겁니다. 어떤 위기 상황에도 사람의 말에 좌절하지 마십시오. 아멘. 어떤 환경에서도 사람의 말에 절망하지 마십시오. 아멘. 그 말은 여러분들을 승리로 만들어내는게 아니라 절망으로 만들어내는 겁니다. 절망이라는 단어가 무슨 뜻인지 아십니까? 기대한 것이 무너지는 거 아닙니까? 그게 절망입니다. 기대한 것이 무너지는 겁니다. 여러분들은 하나님을 기대하면 무너지지 않습니다. 아멘.", [[0, 1550.0], [15, 1558.0], [30, 1566.0], [39, 1571.0], [47, 1574.0], [54, 1578.0], [65, 1586.0], [73, 1590.0]]], ["26:38", "하나님은 우리에게 하나님을 찾는 자들에게 상 주시는 이심을 믿어야 할지니라. 아멘. 아멘. 꼭 믿으십시오. 오늘 거기에 달려가는 거룩한 백성들, 성도들 꼭 되십시오. 아멘. 그것이 우리에게 절대적으로 필요하다는 걸 잊어먹지 마시기를 주의 이름으로 축원합니다. 아멘. 꼭 그 꼭 그러셔야 돼요, 여러분. 한 사람 더 얘기합시다. 요셉 얘기합시다. 요셉은 17살에 형들에게 팔려서 애굽으로 갔습니다. 그리고 난 다음에 11년을 애굽의 발바 어 보디발의 집에서 11년을 종살이했습니다. 그리고 나머지 2년은 감옥에서 감옥살이했습니다. 13년을 겪었습니다. 그리고 난 다음에 30세가 돼서 애굽의 국무총리로 하나님이 만들어 내셨습니다. 그리고 그다음으로 풍년 7년과 앞으로 2년 흉년 앞으로 5년 더 남았지만 2년 흉년에 수많은 나라들이 어디로요?", [[0, 1598.0], [14, 1607.0], [23, 1611.0], [40, 1620.0], [54, 1626.0], [66, 1635.0], [77, 1642.0]]], ["27:34", "애굽으로 왔습니다. 왜 왔을까요? 식량이 부족해서 식량이 부족해서 2년 안에 식량이 고달고 고갈이 나 가지고 다 왔습니다. 식량 타러 형들 왔잖아요. 형들 보자마자 누구? 요셉 보고 까무러쳤잖아요. 우리 뒤졌다. 왜? 우리가 저놈 팔아먹었는데 저놈이 기억하고 일을 빡빡 갈 거 세상 사람들은 그래 하나님 믿지 않은 사람은 일을 빡빡 하나님 믿지 않은 사람은 나에게 원수를 만드는 사람을 용서할 수가 없어 그런데 하나님은 13년 동안에 요셉을 훈련시킵니다. 하나님의 말씀이 요셉을 단련할 때까지 시편 104편 나오죠. 요셉을 단련할 때까지 그때 형들 앞에 요셉이 뭐라 합니까? 형들이여 나를 두려워하지 마소서. 하나님이 형들을 구원하려고 나를 먼저 애굽으로 보내셨나이다.", [[0, 1654.0], [4, 1656.0], [21, 1667.0], [30, 1673.0], [51, 1681.0], [65, 1690.0], [81, 1699.0]]], ["28:27", "할렐루야. 아멘. 이 믿음이 우리 안에 왕창 있어야 돼요. 아멘. 어. 하나님이 이렇게 될 줄 알고 형들이 이때에 이런 위험을 당하고 아버지가 우리 가족이 이런 어려움을 당할까 봐 나를 미리 불러서 22년 전에 부르셔서 애굽으로 먼저 보내셨습니다. 그리고 나로 하여금 우리 가정을 살릴 수 있는 일들을 만들어내는 하나님의 기적을 보게 하셨습니다. 아멘. 아멘. 아멘. 오늘 그게 요셉의 신앙입니다. 오늘 그게 요셉의 신앙입니다. 하나님이 그렇게 만들어 놓으셨습니다. 옛날 요셉은 17살에 17살에 요셉은 철부지 아닙니까? 형들이 뭐를 하고 형들이 뭐 할 때 아버지가 그러죠.", [[0, 1707.0], [1, 1708.0], [10, 1713.0], [26, 1720.0], [37, 1727.0], [54, 1735.0], [62, 1742.0], [66, 1746.0]]], ["29:13", "이러와 봐. 요셉아. 그러면서 주머니에다가 맛있는 거 잔뜩 넣어 주고 너 가서 형들이 일하는지 못하는지 가서 쳐다보고 있거라. 그리고 형들이 일 안 하고 농땡이 치걸려. 그때 아버지한테 와서 얘기하거라. 아주 나쁜 비열한 놈이었단 말이에요. 이르는 놈이었죠. 형제가는 위에 깨는 놈이었고요. 그렇게 어 그렇게 뭡니까? 푼수 같은 놈이었는데 세상이 그다음으로 13년 이후에 요셉을 기가 막히게 만들어 냈죠. 형들을 살려냈고 하나님 앞에 영광을 올리도록 만들어낸 거. 그게 하나님께서 우리를 우리를 세상 방법으로 일하시는 사람들을 바꿔 놓는 하나님의 방법입니다. 아멘.", [[0, 1753.0], [18, 1761.0], [36, 1769.0], [40, 1771.0], [56, 1782.0], [69, 1791.0]]], ["29:58", "여러분 두려워하지 마십시오. 하나님이 여러분과 함께 하실 겁니다. 아멘. 어떤 위기 상황 속에도 염려하지 마십시오. 하나님이 여러분과 같이 그 위기를 극복하시려고 준비하실 겁니다. 아멘. 아멘. 놓치지 마시고 날마다 주를 붙드는 성도로서 매일매일 당차게 걸어가시는 성도들의 한 마음 한 마음이 꼭 되셔야 됩니다. 아멘. 마지막까지 포기하지 마시고 마지막까지 좌절하지 마시고 주여 나에게 은혜를 베푸소서. 주여 나에게 어 기쁨을 베푸소서. 아멘. 주여 나에게 자비를 베푸소서. 아멘. 주님 내가 주님 찾아왔습니다. 선물을 하나름 주시옵소서. 아멘. 이런 기도 속에서 하나님이 여러분들에게 주실 수 있는게 왕이 있다는 걸 잊어버리지 마시길 바랍니다.", [[0, 1798.0], [9, 1802.0], [25, 1810.0], [42, 1818.0], [43, 1820.0], [58, 1829.0], [64, 1833.0], [71, 1837.0]]], ["30:44", "아멘. 오늘 그런 신앙으로 여러분들을 만들어 가시고 그런 믿음으로 여러분들에게 오늘도 주께서 여러분들의 손을 꽉 붙들고 있다는 걸 잊어먹지 않는 오늘이 되시기를 주의 이름으로 축복합니다.", [[0, 1844.0], [13, 1851.0]]]];
+const toSec=t=>t.split(':').reduce((a,b)=>a*60+ +b,0);
+const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const S=T.map(([t])=>toSec(t));
+const W=T.map(([,x])=>x.split(/\s+/).filter(Boolean));
+// 단어별 시작 시간: 자막 구간 시작점([단어순번, 초])이 있으면 그 사이를, 없으면 문단 전체를 글자 수 비율로 나눔
+const WT=W.map((ws,i)=>{const end=i+1<S.length?S[i+1]:END;const A=(T[i][2]&&T[i][2].length)?T[i][2]:[[0,S[i]]];const out=new Array(ws.length);
+  A.forEach(([w0,a],k)=>{const w1=k+1<A.length?A[k+1][0]:ws.length,b=k+1<A.length?A[k+1][1]:end;const part=ws.slice(w0,w1);const tot=part.reduce((n,w)=>n+w.length+1,0)||1;let c=0;part.forEach((w,m)=>{out[w0+m]=a+(b-a)*c/tot;c+=w.length+1;});});
+  for(let j=0;j<ws.length;j++)if(out[j]==null)out[j]=j?out[j-1]:S[i];return out;});
+const list=document.getElementById('list'), scroller=document.getElementById('scroll');
+list.innerHTML=T.map(([t],i)=>`<div class="seg" data-i="${i}"><div class="av">임</div><div><div class="who">임헌규 목사<button data-s="${S[i]}">${t}</button></div><div class="tx"></div></div></div>`).join('');
+const segs=[...list.children];
+function renderTx(i,k){const tx=segs[i].querySelector('.tx');tx.innerHTML=W[i].map((w,j)=>{let h=esc(w);if(k&&w.includes(k))h=h.split(esc(k)).join('<mark>'+esc(k)+'</mark>');return `<span class="w" data-i="${i}" data-j="${j}">${h}</span>`;}).join(' ');}
+T.forEach((_,i)=>renderTx(i,''));
+const q=document.getElementById('q'),cnt=document.getElementById('cnt');
+q.addEventListener('input',()=>{const k=q.value.trim();let n=0;segs.forEach((el,i)=>{renderTx(i,k);const ok=!k||T[i][1].includes(k);el.classList.toggle('hide',!ok);if(k&&ok)n++;});cnt.textContent=k?`'${k}' ${n}개 구간`:'';});
+
+/* ---- 유튜브 플레이어 ---- */
+let player=null, ready=false, pending=null;
+const START=(()=>{const m=location.hash.match(/t=(\d+)/);return m?+m[1]:S[0];})();
+const lsGet=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d;}catch(e){return d;}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}};
+let lastSave=0;
+function saveProg(t,force){if(!force&&Date.now()-lastSave<5000)return;lastSave=Date.now();const P=lsGet('sermon-progress',{});const o=P[VID]||{};const dur=(player&&player.getDuration&&player.getDuration())||END;P[VID]={t:Math.floor(t),at:Date.now(),done:o.done||t/dur>=0.9};lsSet('sermon-progress',P);}
+const bm=document.getElementById('bm');
+const drawBm=()=>{const on=lsGet('sermon-saved',[]).includes(VID);bm.classList.toggle('on',on);bm.textContent=on?'★ 저장됨':'☆ 저장';};
+bm.onclick=()=>{let s=lsGet('sermon-saved',[]);s=s.includes(VID)?s.filter(v=>v!==VID):[VID,...s];lsSet('sermon-saved',s);drawBm();};
+drawBm();
+const tag=document.createElement('script');tag.src='https://www.youtube.com/iframe_api';document.head.appendChild(tag);
+window.onYouTubeIframeAPIReady=()=>{player=new YT.Player('yt',{videoId:VID,playerVars:{playsinline:1,rel:0,start:START},events:{onReady:()=>{ready=true;if(pending!=null){seek(pending);pending=null;}}}});};
+function seek(t){if(!ready){pending=t;return;}player.seekTo(Math.max(0,t-0.5),true);player.playVideo();}
+
+/* ---- 재생 위치에 맞춰 스크립트 따라가기 ---- */
+let follow=true, lastI=-1, lastW=null, userScrollAt=0;
+/* ---- 설정: 글자 크기 ---- */
+(()=>{const sizes=[[0.88,'가',13],[1,'가',15],[1.15,'가',17],[1.3,'가',19],[1.5,'가',21]];
+  let cur=1; try{const v=parseFloat(localStorage.getItem('sermon-font'));if(v)cur=v;}catch(e){}
+  const box=document.getElementById('fsz');
+  const apply=v=>{cur=v;document.documentElement.style.setProperty('--fz',v);try{localStorage.setItem('sermon-font',v);}catch(e){}box.innerHTML=sizes.map(([z,t,px])=>`<button data-z="${z}" class="${z===cur?'on':''}" style="font-size:${px}px" aria-label="글자 크기 ${Math.round(z*100)}%">${t}</button>`).join('');};
+  box.onclick=e=>{const b=e.target.closest('button');if(b)apply(+b.dataset.z);};
+  document.getElementById('gear').onclick=()=>document.getElementById('setp').classList.toggle('on');
+  apply(cur);})();
+const fbtn=document.getElementById('follow');
+fbtn.onclick=()=>{follow=!follow;fbtn.classList.toggle('on',follow);fbtn.textContent=follow?'따라가기 ON':'따라가기 OFF';if(follow)lastI=-1;};
+scroller.addEventListener('touchmove',()=>userScrollAt=Date.now(),{passive:true});
+scroller.addEventListener('wheel',()=>userScrollAt=Date.now(),{passive:true});
+function locate(t){let i=0;for(let k=0;k<S.length;k++)if(S[k]<=t)i=k;let j=0;WT[i].forEach((wt,k)=>{if(wt<=t)j=k;});return [i,j];}
+setInterval(()=>{
+  if(!ready||!player.getPlayerState)return; const st=player.getPlayerState(); if(st!==1&&st!==3)return;
+  const t=player.getCurrentTime(); saveProg(t); if(t<S[0]-1)return;
+  const [i,j]=locate(t);
+  if(i!==lastI){segs.forEach(s=>s.classList.remove('now'));segs[i].classList.add('now');lastI=i;
+    if(follow&&Date.now()-userScrollAt>4000&&document.getElementById('txt').classList.contains('on')){const r=segs[i].offsetTop-8;scroller.scrollTo({top:r,behavior:'smooth'});}}
+  const w=segs[i].querySelector(`.w[data-j="${j}"]`); if(w!==lastW){if(lastW)lastW.classList.remove('say');if(w)w.classList.add('say');lastW=w;}
+},250);
+
+window.addEventListener('pagehide',()=>{try{if(ready)saveProg(player.getCurrentTime(),true);}catch(e){}});
+document.addEventListener('visibilitychange',()=>{try{if(document.hidden&&ready)saveProg(player.getCurrentTime(),true);}catch(e){}});
+
+
+/* ---- 듣기 모드: 영상은 작게, 자막은 크게 ---- */
+const fmtT=s=>{s=Math.max(0,Math.floor(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=String(s%60).padStart(2,'0');return h?`${h}:${String(m).padStart(2,'0')}:${x}`:`${m}:${x}`;};
+const ppBtn=document.getElementById('pp'), tmEl=document.getElementById('tm'), tdEl=document.getElementById('td'), skEl=document.getElementById('sk');
+let dragging=false;
+function setMini(on){document.body.classList.toggle('mini',on);lsSet('sermon-mini',on);document.getElementById('lm').textContent=on?'🎬 영상 크게':'🎧 듣기 모드';}
+document.getElementById('lm').onclick=()=>setMini(!document.body.classList.contains('mini'));
+document.getElementById('ex').onclick=()=>setMini(false);
+ppBtn.onclick=()=>{if(!ready){pending=START;return;}const st=player.getPlayerState();if(st===1||st===3)player.pauseVideo();else player.playVideo();};
+const jump=d=>{if(!ready)return;player.seekTo(Math.max(0,player.getCurrentTime()+d),true);};
+let SKIP=10; try{const v=parseInt(localStorage.getItem('sermon-skip'));if(v)SKIP=v;}catch(e){}
+const bkB=document.getElementById('bk'), fwB=document.getElementById('fw'), skp=document.getElementById('skp');
+function setSkip(v){SKIP=v;try{localStorage.setItem('sermon-skip',v);}catch(e){}bkB.textContent='-'+v;fwB.textContent='+'+v;bkB.setAttribute('aria-label',v+'초 뒤로');fwB.setAttribute('aria-label',v+'초 앞으로');
+  skp.innerHTML=[5,10,15,30].map(s=>`<button data-s="${s}" class="${s===SKIP?'on':''}" style="font-size:13px;min-width:46px">${s}초</button>`).join('');}
+skp.onclick=e=>{const b=e.target.closest('button');if(b)setSkip(+b.dataset.s);};
+bkB.onclick=()=>jump(-SKIP); fwB.onclick=()=>jump(SKIP);
+setSkip(SKIP);
+skEl.addEventListener('input',()=>{dragging=true;document.getElementById('line').style.setProperty('--p',(skEl.value/10)+'%');const dur=(ready&&player.getDuration())||END;tmEl.textContent=fmtT(skEl.value/1000*dur);});
+skEl.addEventListener('change',()=>{dragging=false;if(!ready)return;const dur=player.getDuration()||END;userScrollAt=0;player.seekTo(skEl.value/1000*dur,true);});
+setInterval(()=>{if(!ready||!player.getPlayerState)return;const st=player.getPlayerState();ppBtn.textContent=(st===1||st===3)?'❚❚':'▶';const dur=player.getDuration()||END, t=player.getCurrentTime();tdEl.textContent=fmtT(dur);if(!dragging){tmEl.textContent=fmtT(t);skEl.value=Math.round(t/dur*1000);document.getElementById('line').style.setProperty('--p',(skEl.value/10)+'%');}},500);
+tdEl.textContent=fmtT(END);
+if(lsGet('sermon-mini',false)) setMini(true);
+document.getElementById('mtitle').textContent=document.querySelector('.head h1').textContent;
+
+/* ---- 단어·시간 누르면 그 위치부터 재생 ---- */
+list.addEventListener('click',e=>{
+  const w=e.target.closest('.w'); if(w){userScrollAt=0;seek(WT[+w.dataset.i][+w.dataset.j]);return;}
+  const b=e.target.closest('.who button'); if(b){userScrollAt=0;seek(+b.dataset.s);}
+});
+
+/* ---- 탭 / 구간 바로가기 ---- */
+const tabs=document.querySelectorAll('.tabs button');
+function show(t){tabs.forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===t));scroller.scrollTop=0;}
+tabs.forEach(b=>b.onclick=()=>show(b.dataset.t));
+document.querySelectorAll('.chap a').forEach(a=>a.onclick=e=>{e.preventDefault();show('txt');lastI=-1;userScrollAt=0;seek(+a.dataset.s);});
+</script>
+</body>
+</html>
