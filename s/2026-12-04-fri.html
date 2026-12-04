@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>영향력 없는 공동체 · 말씀 클래스</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--ink:#1b1d21;--sub:#6b7280;--line:#e6e8ec;--accent:#12a37a;--accent-soft:#e7f6f1;--hl:#fff3b0}
+@media (prefers-color-scheme: dark){:root{--bg:#121417;--card:#1c1f24;--ink:#eceef1;--sub:#9aa1ab;--line:#2b2f36;--accent:#3cc99c;--accent-soft:#183a30;--hl:#5a4d10}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;height:100dvh;background:var(--bg);color:var(--ink);font-family:"Noto Sans KR",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+body{display:flex;flex-direction:column;max-width:720px;margin:0 auto}
+.top{flex:none;background:#000}
+.vid{position:relative;width:100%;aspect-ratio:16/9}
+.vid{max-height:38vh;width:min(100%,calc(38vh*16/9));margin:0 auto}
+.pbar{flex:none;position:relative;z-index:20;display:flex;align-items:center;justify-content:space-between;background:var(--card);padding:14px 14px calc(6px + env(safe-area-inset-bottom))}
+.pbar .line{position:absolute;left:0;right:0;top:0;height:3px;background:var(--line);pointer-events:none}
+.pbar .line i{position:absolute;left:0;top:0;bottom:0;width:var(--p,0%);background:var(--accent)}
+.pbar .line b{position:absolute;top:50%;left:var(--p,0%);width:13px;height:13px;margin:-6.5px 0 0 -6.5px;border-radius:50%;background:var(--accent)}
+.pbar .seek{position:absolute;left:0;right:0;top:-2px;height:20px;width:100%;margin:0;padding:0;opacity:0;cursor:pointer;-webkit-appearance:none;appearance:none;touch-action:none}
+.pbar .t{flex:1;font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums}
+.pbar .t.r{text-align:right}
+.pbar .btns{display:flex;align-items:center;gap:16px}
+.pbar .sk{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--sub);font:inherit;font-size:11px;cursor:pointer}
+.pbar .pp{flex:none;width:42px;height:42px;border-radius:50%;border:0;background:var(--accent);color:#fff;font-size:15px;cursor:pointer}
+.tabs .home{flex:none;width:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:var(--sub);text-decoration:none;font-size:10.5px;border-right:1px solid var(--line)}
+.tabs .home:active{color:var(--accent)}
+.mctl{display:none}
+.lm{border:1px solid var(--line);background:none;color:var(--sub);border-radius:999px;padding:4px 11px;font:inherit;font-size:12.5px;cursor:pointer;margin-left:6px}
+body.mini{display:flex!important;flex-direction:column;max-width:720px;height:100%;height:100dvh}
+body.mini .top{display:flex;align-items:center;gap:12px;padding:8px 12px;background:var(--card);border-bottom:1px solid var(--line)}
+body.mini .vid{flex:none;width:200px!important;background:#000;max-height:none;margin:0;border-radius:8px;overflow:hidden}
+body.mini .mctl{display:flex;flex:1;min-width:0;flex-direction:column;gap:6px}
+body.mini .head{display:none}
+body.mini .tabs,body.mini .scroll{border-left:0;margin:0}
+body.mini .scroll{flex:1}
+.mctl .mt{font-size:13px;font-weight:500;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mctl .mr{display:flex;align-items:center;gap:8px}
+.mctl .pp{flex:none;width:36px;height:36px;border-radius:50%;border:0;background:var(--accent);color:#fff;font-size:14px;cursor:pointer}
+.mctl .tm{font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums;flex:1}
+.mctl .ex{flex:none;border:1px solid var(--line);background:none;color:var(--sub);border-radius:999px;padding:5px 10px;font:inherit;font-size:12px;cursor:pointer}
+@media (min-width:900px){
+  .pbar{grid-column:1/3;grid-row:4}
+  body{max-width:1280px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(400px,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;height:100vh;height:100dvh;column-gap:0}
+  .top{grid-column:1;grid-row:1/3;background:#000;display:flex;align-items:center;justify-content:center}
+  .vid{max-height:none;width:100%}
+  .head{grid-column:1;grid-row:3;align-self:start;border-bottom:0;padding:14px 18px}
+  .head h1{font-size:20px}
+  .tabs{grid-column:2;grid-row:1;border-left:1px solid var(--line)}
+  .scroll{grid-column:2;grid-row:2/4;border-left:1px solid var(--line);background:var(--bg)}
+}
+.vid #yt,.vid iframe{position:absolute;inset:0;width:100%;height:100%}
+.head{flex:none;background:var(--card);padding:10px 14px;border-bottom:1px solid var(--line)}
+.hrow{display:flex;justify-content:space-between;align-items:center}
+.bm{border:1px solid var(--line);background:none;color:var(--sub);border-radius:999px;padding:4px 11px;font:inherit;font-size:12.5px;cursor:pointer}
+.bm.on{color:#fff;background:var(--accent);border-color:var(--accent)}
+.back{display:inline-block;font-size:13px;color:var(--accent);text-decoration:none;margin-bottom:4px;font-weight:500}
+.head h1{font-size:16px;margin:0 0 2px;line-height:1.35}
+.head .meta{font-size:12.5px;color:var(--sub)}
+.tabs{flex:none;display:flex;background:var(--card);border-bottom:1px solid var(--line)}
+.tabs button{flex:1;border:0;background:none;padding:11px 0;font:inherit;font-size:14.5px;color:var(--sub);border-bottom:2px solid transparent;cursor:pointer}
+.tabs button.on{color:var(--ink);font-weight:700;border-color:var(--accent)}
+.scroll{flex:1;overflow-y:auto;position:relative}
+section{display:none;padding:10px 14px 40px}
+section.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+.card h2{font-size:15px;margin:0 0 10px}
+.card p{margin:0;font-size:calc(15px * var(--fz,1));line-height:1.75}
+.kw{display:flex;flex-wrap:wrap;gap:6px}.kw span{font-size:13px;background:var(--accent-soft);color:var(--accent);padding:5px 10px;border-radius:999px}
+ol.pts{margin:0;padding:0;list-style:none;counter-reset:p}
+ol.pts li{counter-increment:p;position:relative;padding:0 0 14px 34px;font-size:15px;line-height:1.7}
+ol.pts li::before{content:counter(p);position:absolute;left:0;top:1px;width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center}
+ol.pts li b{display:block} ol.pts li small{color:var(--sub);font-size:13.5px}
+.chap a{display:flex;gap:12px;padding:9px 0;border-top:1px solid var(--line);text-decoration:none;color:var(--ink);font-size:14.5px}
+.chap a:first-child{border-top:0}
+.chap time{color:var(--accent);min-width:44px;font-weight:500;font-variant-numeric:tabular-nums}
+.tools{display:flex;gap:8px;align-items:center;padding:0 0 8px}
+.tools input{flex:1;font:inherit;font-size:15px;padding:10px 13px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);outline:none}
+.follow{flex:none;border:1px solid var(--line);background:var(--card);color:var(--sub);border-radius:999px;padding:8px 11px;font:inherit;font-size:12.5px;cursor:pointer}
+.follow.on{color:var(--accent);border-color:var(--accent)}
+.count{font-size:12.5px;color:var(--sub);min-height:0}
+.tip{font-size:12.5px;color:var(--accent);background:var(--accent-soft);border-radius:10px;padding:8px 12px;margin-bottom:6px}
+.seg{display:flex;gap:10px;padding:13px 4px;border-bottom:1px solid var(--line);border-radius:10px}
+.seg.now{background:var(--accent-soft)}
+.av{flex:none;width:30px;height:30px;border-radius:50%;background:var(--accent);color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.who{font-size:13px;color:var(--sub);margin-bottom:3px}
+.who button{border:0;background:none;color:var(--accent);font:inherit;font-size:13px;margin-left:6px;padding:0;cursor:pointer;font-variant-numeric:tabular-nums}
+.tx{font-size:calc(15.5px * var(--fz,1));line-height:1.85;word-break:keep-all}
+ol.pts li{font-size:calc(15px * var(--fz,1))!important}
+.gear{flex:none;border:1px solid var(--line);background:var(--card);color:var(--sub);border-radius:999px;padding:8px 11px;font:inherit;font-size:12.5px;cursor:pointer}
+.tools input{min-width:0;width:0}
+.setp .row{flex-wrap:wrap}
+.setp{display:none;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.setp.on{display:block}
+.setp .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.setp .lb{font-size:13.5px;font-weight:500}
+.fsz{display:flex;gap:4px}
+.fsz button{border:1px solid var(--line);background:none;color:var(--sub);border-radius:8px;min-width:38px;padding:6px 0;cursor:pointer;font-family:inherit}
+.fsz button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.setp .pv{margin-top:10px;font-size:calc(15.5px * var(--fz,1));line-height:1.8;color:var(--sub)}
+.w{cursor:pointer;border-radius:3px}
+.w.say{background:var(--accent);color:#fff}
+mark{background:var(--hl);color:inherit;border-radius:3px}
+.hide{display:none}
+.note{font-size:12.5px;color:var(--sub);line-height:1.6;padding:14px 4px 0}
+body.mini{display:flex!important}
+</style>
+</head>
+<body>
+<div class="top"><div class="vid"><div id="yt"></div></div><div class="mctl"><div class="mt"><a href="../sermon.html" style="color:var(--accent);text-decoration:none;margin-right:6px" aria-label="말씀 클래스로">←</a><span id="mtitle"></span></div><div class="mr"><button class="ex" id="ex">영상 크게</button></div></div></div>
+<div class="head">
+  <div class="hrow"><a class="back" href="../sermon.html">← 말씀 클래스</a><span><button class="bm" id="bm">☆ 저장</button><button class="lm" id="lm">🎧 듣기 모드</button></span></div>
+  <h1>영향력 없는 공동체</h1>
+  <div class="meta">사사기 19장 27~30절 · 임헌규 담임목사 · 세종월드교회 금요예배 · 2026. 12. 4</div>
+</div>
+<nav class="tabs"><a class="home" href="../sermon.html" aria-label="홈으로"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg><span>홈</span></a><button class="on" data-t="txt">스크립트</button></nav>
+<div class="scroll" id="scroll">
+<section id="txt" class="on">
+  <div class="tip">💡 단어를 누르면 영상이 그 부분부터 재생돼요</div>
+  <div class="tools"><input id="q" type="search" placeholder="스크립트 검색"><button class="follow on" id="follow">따라가기 ON</button><button class="gear" id="gear" aria-label="설정">⚙</button></div>
+  <div class="setp" id="setp"><div class="row"><span class="lb">글자 크기</span><div class="fsz" id="fsz"></div></div><div class="pv">하나님은 예배하는 자를 찾으십니다. 아멘.</div><div class="row" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)"><span class="lb">건너뛰기 시간</span><div class="fsz" id="skp"></div></div></div>
+  <div class="count" id="cnt"></div>
+  <div id="list"></div>
+  <p class="note">유튜브 자동 자막을 바탕으로 정리했습니다. 잘못 인식된 성경 인명·지명 등은 바로잡았습니다. 단어별 재생 위치는 문단 시간을 기준으로 계산한 값이라 몇 초 정도 차이가 날 수 있어요.</p>
+</section>
+
+</div>
+<div class="pbar">
+  <div class="line" id="line"><i></i><b></b></div>
+  <input class="seek" type="range" id="sk" min="0" max="1000" value="0" aria-label="재생 위치">
+  <span class="t" id="tm">0:00</span>
+  <div class="btns">
+    <button class="sk" id="bk" aria-label="10초 뒤로">-10</button>
+    <button class="pp" id="pp" aria-label="재생/일시정지">▶</button>
+    <button class="sk" id="fw" aria-label="10초 앞으로">+10</button>
+  </div>
+  <span class="t r" id="td">0:00</span>
+</div>
+<script>
+const VID="3BV0qi3aqsI", END=1739;
+const T=[["0:03", "예. 여러분, 오늘은 영향력 없는 공동체라는 제목으로 하나님 말씀을 증거하도록 하겠습니다. 여러분, 어 사사기 17장부터 21장까지에서 우리가 두 사건이 어 나온다고 저번 주에 말씀을 드린 거 같습니다. 그래서 17장부터 19장까지 어 18장까지는 어 미가의 우상숭배 사건이 나옵니다. 저번 주까지 했죠. 미가의 우상숭배 사건. 근데 어 오늘 19장부터 21장까지는요. 레위인의 첩 강간 사건이 나옵니다. 레위인의 첩 강간 사건. 참 제목부터가 그죠. 어이 사건을 통해서 하나님이 사사기를 통해서 우리에게 교훈하는 내용이 있다고 확실하게 믿습니다. 여러분 어 사회가 자꾸 점점 어두워진다고 얘기를 합니다. 그 왜 어두워질까요?", [[0, 3.0], [13, 11.0], [27, 20.0], [37, 28.0], [48, 35.0], [53, 38.0], [63, 45.0], [73, 53.0]]], ["0:59", "했더니 결국은 뭡니까? 우리 사회성 안에서 문제가 이야기되는 것이 사람을 죽이거나 사람에게 상해를 입히거나 그죠? 이런 많은 문제들 때문에 사람들이 두려워하기 시작합니다. 그리고 그 두려움을 해결할 수는 방법이 찾을 수가 없는 것도 결국은 뭡니까? 원인을 찾지 못하고 결과에만 매달려서 결국은 뭐 잡혔더라. 근데 뭐 잡히기만 하면 뭐예요? 그전에 일어났던 일들이 뭐 죽었더라, 상해를 입혔더라. 이게 어떤 과정 아닙니까? 그리고 또 그게 결과처럼 돼 있잖아요. 그리고 그거를 해결할 수 있는 방법은 없습니다. 어 뭐 경찰들을 또 배치한다고 될 거냐? 어 아니면은 뭐 더 다른 어떤 방법들을 만들어 낼 거냐? 사실은 쉽지 않습니다. 오늘 어 사사기 오늘 19장 내용도 동일합니다. 어 레위인의 첩 강간 사건입니다. 레위인의 첩 강간 사건. 그러면서 어 이스라엘 백성들의이 자손들의 영향력이 너무 부족하구나라고 생각이 됩니다. 여러분 하나님의 자녀들은요. 교회를 다니는 걸로 끝내시면 안 돼요. 이 이 교회를 다니면서 예수를 믿고 예수 그리스도의 말씀으로 변화가 돼서 오늘 나를 바꿔", [[0, 59.0], [10, 66.0], [22, 75.0], [38, 84.0], [58, 97.0], [73, 104.0], [90, 112.0], [100, 120.0], [114, 128.0], [129, 137.0]]], ["2:25", "나갔고 나와 함께한 어 가족부터 시작해서 좀 더 넓게 사회까지 어 그리스도의 좋은 영향력을 발휘하셔야 됩니다. 아멘. 아멘. 이게 우리가 지금 너무 많이 부족해서 오히려 세상이 교회를 걱정한다고 하는게 이런 문제 같습니다. 교회를 다니는 종교성만 갖고는 안 됩니다. 여러분 예수 믿고 변화되셔야 됩니다. 아멘. 그리고 예수 믿고 변화되기 전에 예수를 만나셔야 됩니다. 아멘. 아멘. 그리고 예수 만나고 그 예수로 인해서 내 인생이 바뀌고 내 죄인이 의인으로 바뀌어지는 이거를 여러분들 경험하셔야 됩니다. 아멘. 그래야 참다운 성도 신자라고 말을 할 수 있습니다. 아멘.", [[0, 145.0], [11, 151.0], [18, 156.0], [38, 168.0], [44, 171.0], [54, 177.0], [66, 184.0], [72, 189.0]]], ["3:14", "여러분, 어 이런 위기 속에 있는 이스라엘 백성들 어 오늘 본문을 통해서 뭐가 문제였을까? 우리가 진단을 해 봐야 되는데 그거의 첫 번째가 뭐가 문제 있냐면이 공동체 위기의 첫 번째 문제는요. 지도자의 타락이었습니다. 여러분 교회의 가장 큰 문제는 저는요 지도자들에게 있다고 생각해요. 지금도 그래요. 우리 교회에도 많은 문제들이 있다면 지도자인 저한테 많은 문제가 있다고 저는 확신합니다. 성도들보다는 그 성도들에게 복음을 전하고 하나님의 말씀을 전하는 어 지도자의 문제가 저는 훨씬 크다고 생각합니다. 여 여러분, 어, 사사기 19장 1절 한번 볼까요? 우리가 어, 19장 27절부터 봤죠. 근데 그 내용의 그 배경은 1절부터 있는 겁니다. 1절 한번 보면 우리 같이 읽어 봅시다.", [[0, 194.0], [13, 201.0], [32, 211.0], [52, 219.0], [66, 229.0], [81, 237.0]]], ["4:04", "시작. 이스라엘에 왕이 없을 그때에 에브라임 산지 구석에 거류하는 어떤 레위 사람이 유다 베들레헴에서 첩을 맞이하였더니 예. 여러분, 이스라엘의 왕이 없다고 얘기하죠. 여러분, 이 왕은 누구 얘기합니까? 하나님 전능자 아니십니까? 이스라엘의 왕은 사람 아닙니다. 하나님이십니다. 하나님이 왕노릇을 하고 계셔야 되는데 어 사람들이 이스라엘 백성들이 하나님을 인정하지 않죠. 어 인정한다고 하지만 하나님을 잘 따르지 않는게 그들의 모습입니다. 그래서 이스라엘의 왕이 없으니깐 어떤 일이 벌어집니까? 하나님 앞에 예배를 인도해야 될 누가 그렇죠.", [[0, 244.0], [17, 254.0], [30, 262.0], [35, 266.0], [48, 274.0], [62, 283.0]]], ["4:49", "레위인들이죠. 레위인들이 또 제사장들이 그런 일인데 오늘은 레위인입니다. 레위인이 누굴 뒀습니까? 예루살렘에서 첩을 뒀다는 거 아니에요? 이게 좀 무슨 소린가 싶잖아요. 그죠? 생각해 보세요. 앞에 있는 목사가 여러분들 앞에 여러분 아 제가 사랑하는 아내가 하나 있습니다. 그런데 오늘 또 다른 여자를 제가 만나서 첩을 삼으려고 합니다. 앞으로 제 첩입니다. 인사들 인사하십시오. 여러분들 이게 무슨 소린가 하지 않을까요? 그죠? 그런 것처럼이 말도 안 되는 얘기가 있다는 거예요. 지도자들의 타락입니다. 지도자들이 타락하면 아, 교회가 심난해지고요. 특별히 교회 지도자들, 여기는 이스라엘 공동체 지도자들이지만 그 지도자들이 타락하면 사회가 심각해집니다. 그리고 그 지도자들은 뭘 해야 됩니까? 백성들을 올바른 길로 인도해야 합니다. 그죠?", [[0, 289.0], [8, 295.0], [23, 303.0], [40, 310.0], [54, 318.0], [68, 326.0], [80, 334.0]]], ["5:44", "정약용의 목민심서를 보면 거기에는 뭡니까? 어, 지도자들의 영향력에 대해서 나오죠. 지도자들은 이래야 됩니다. 지도자들은 저래야 됩니다. 이렇게 나오는데 그런 지도자들이 다 뭡니까? 어 백성들의 뭐 고혈을 빨아먹는다. 백성들의 뭐 어 그들을 막 등을 치고 막 뭐 등을 치고 죽인다 막 이런 거 있잖아요. 그런 것들을 보면서 정약용의 어 목민심서 보면은 아 지도자들의 역할입니다. 지도자들은 이렇게 해야 합니다. 백성들을 사랑해야 합니다. 백성들이 잘 가도록 도와줘야 됩니다. 백성들을 바른 길로 인도해야 됩니다. 그 지도자들의 모습이거든요. 여러분 옛날에 중국의 요순임금은요. 그런 얘기가 했었다지요. 어 그때만 해도 그 왕이 얼마나 훌륭하냐 훌륭하는 걸 뭘로 따지냐면 국민들이 아 백성들이 태평 성대를 누리는 거예요. 태평 성대를 누리는 거. 그래서 전쟁이 일어나지 않고 기근이 발생하지 않고 그리고 뭡니까? 어 또 많은 백성들의 어려움들이 안 생기는 거죠. 그런 것들을 잘 보면요. 아, 하나 신이 하나님께서 누구를요? 그렇죠. 왕을 잘 뽑았다. 이렇게 얘기를 했다고 합니다. 그런 것처럼 여러분,", [[0, 344.0], [16, 355.0], [31, 364.0], [53, 375.0], [57, 377.0], [74, 386.0], [89, 394.0], [99, 401.0], [109, 408.0], [126, 417.0]]], ["7:05", "교회 지도자도 마찬가지입니다. 어, 교회 목사가 기도하는 사람이 돼야 되는게 첫 번째고요. 하나님 말씀에 순종해야 되는 사람이 되고요. 또 어, 성도들을 사랑하는 사람이 돼야 됩니다. 그래서 저들의 어 저들과의 삶을 같이 나누고 어려운 일들을 같이 함께 해결해 갖고 어려운 일담해 주고 그러면서 같이 울어 주고 웃어 주고 손잡고 같이 하는 지도자 그 교회 부흥합니다. 아멘. 교회 부흥은 다른 거 없습니다. 지도자가 성도들을 사랑하면 부흥합니다. 가정의 행복은 다른게 없습니다. 엄마 아빠가 사랑하고 자식들 사랑하면 됩니다. 그러면은 가정은 다 끝납니다. 학교의 문제도 다 뭡니까? 선생님이 학생들을 사랑하고 학생들을 내 자식처럼 아끼는 거 아닙니까? 그러다 보면은 학생들이 빗나갈 학생들이 별로 없을 겁니다.", [[0, 425.0], [19, 434.0], [35, 443.0], [54, 453.0], [67, 460.0], [80, 468.0]]], ["7:59", "그렇죠? 그리고 병원의 의사들도 마찬가지입니다. 환자들을 돌볼 때에이 환자들을 내 몸과 같이 돌볼 수 있다면이 환자들은 아 자기 몸을 적극적으로 의사에게 의탁하고 맡길 것입니다. 그럴 때 그 병원도 든든하게 잘 세워가지 않을까요? 사회도 마찬가지입니다. 어 정치인들이 백성들을 사랑하고 백성들의 안위를 보장해 주고 그리고 약속한 걸 지키고 얘기한 거를 약속 그 얘기한 약속을 하나도 빠짐없이 지키려고 노력한다면 사회는 그렇게 큰 문제가 없을 거라고 생각합니다. 그러니까 결국은 이걸 하나로 빼면 뭔지 아십니까? 각자 자기 자리에서 자기가 잘하는 거예요. 그 방법밖에 없어요. 각자 자기의 자리에서 자기가 잘하는 겁니다. 그래서 제가 예전에 그런 얘기했죠.", [[0, 479.0], [14, 486.0], [32, 497.0], [46, 506.0], [62, 514.0], [76, 522.0]]], ["8:48", "뭐 하라고요? 너나 잘하세요. 너나 잘하세요. 옆사람 빨리 인사해 보세요. 당신이나 잘하세요. 빨리 인사해 봅시다. 당신이나 잘하세요. 듣기가 좀 거북하죠. 어 싸울 일은 아니고요. 당신이나 잘하세요. 이게 제일 중요해요. 누구 잘해라. 누구 잘해라. 그거 백날 얘기해도 소용 없어요. 우리 집은이 사람이 문제야. 우리 집은이 사람이 문제야. 우리 집은 얘가 문제야. 아니에요. 각자가 문제예요. 각자가. 어, 교회도 전도를 안 하는 성도가 문제야? 아니요. 말씀을 잘못 전하는 목사도 문제고요. 또 열심히 일해야 될 일꾼들인 일어 직분을 맡은 분들도 문제고요. 그리고 또 이제부터 오는 새신자들이 열심히 다녀야 되는 책임감도 가져야 되고요. 그 각자가 잘해야 돼요. 각자가. 그래야지 뭐 그런 구성 요소들 또 공동체가 살아나지 않을까요? 저는 누구의 책임이라고 또 맡기는 건 안 됩니다.", [[0, 528.0], [17, 536.0], [32, 544.0], [42, 548.0], [54, 556.0], [70, 563.0], [85, 571.0], [100, 581.0]]], ["9:46", "누구의 책임이 어디 있어요? 이 이 나라 문제가 대통령의 문제다. 누가 그래요? 이 나라 문제는 각자 개인이 잘해야 되는 문제예요. 그래서 개인이 성실하게 살고 개인이 열심히 살면은 나라는 저는 잘될 거라는 보장이 됩니다. 그래서 개인들이 잘되면 뭘까요? 나중에 위정자를 잘 뽑으면 되지 않을까요? 정치인들을 잘 뽑고 국회의원들을 잘 뽑고 대통령을 잘 뽑으면 그게 나라가 잘되고 든든해지는 거지 뭘 더 있겠습니까? 그죠? 저는 그런 거라고 생각합니다. 그러니까이 지도자의 타락으로 말미암아 어떤 일이 벌어집니까? 아, 이 말도 안 되는 일들이 벌어지죠. 접을이 성적 문제죠. 성적 문제. 어, 첩을 둔다는 거 자체부터가 문제 많은 거 아닙니까? 어, 레위인이 첩을 뒀다 안 되는 거예요. 그 성적 문제예요.", [[0, 586.0], [17, 593.0], [32, 602.0], [46, 610.0], [65, 621.0], [80, 628.0]]], ["10:38", "그 지도자들의 성적 문제. 어, 이런 문제들이 지금도 뭐 만연히 많지요. 그죠? 그러니까 뭐 해야 되죠? 그런 문제들이 안 생겨야 돼요. 그런 문제들이 여러분 우리가 어디서 보면 그런 문제들이 발생했죠? 소돔과 고모라성물때 소돔성이 그랬잖아요. 소돔성의 문제가 뭡니까? 거기도 성적 문제였어요. 얼마나 심각했는지 하나님께서 뭡니까? 소돔성과 고모라성을 심판하시겠다고 작정하셨어요. 그리고 그 성은 그냥 유황불로 하늘에서 유황이 비처럼 쏟아지지요. 유황불이 비처럼 쏟아지죠. 그래서 거기 남아 있는 사람들은 한 명도 빠짐없이 다 타 죽었잖아요. 롯과 누구? 롯의 아내. 또 누구? 그 딸들 둘만 밖으로 나왔잖아요. 그 나머지 다 죽고. 그리고 그것도 또 뭡니까? 롯의 아내는 뒤를 돌아봤죠.", [[0, 638.0], [11, 644.0], [27, 651.0], [34, 656.0], [45, 665.0], [48, 671.0], [57, 678.0], [72, 686.0]]], ["11:38", "왜 돌아봤을까요? 소돔성 세상이 너무 좋아서 그래 가지고 소금기둥이 됐잖아요. 그리고 두 딸하고 같이 못하고 가는 겁니다. 아 멸망당하니까 그거예요. 하나님 어 소돔에 50명의 의인이 있으면 망하지 않게 하시겠습니까? 아브라함이 기도하죠. 망하지 않게 하겠다 그러죠. 40명은요. 그래도 30명은요. 괜찮아. 20명은요. 그래도 망하지 않아. 열명은요. 그래도 내가 망하지 않게 하겠다. 다섯 명 하려다가 의더 맞을까 봐 열명으로 끊었잖아요. 그럼에도 불구하고 몇 명 나온 겁니까? 롯. 롯의 두 딸. 그리고 마누라. 다섯 명 안 되잖아요. 그리고 다섯 명도 안 되는네 명 중에서도 하나는 탈락이에요. 왜? 나오자마자 소금기둥됐으니까 셋밖에 없는 거예요. 그 어마어마한 성에 셋이 뭐예요? 그죠? 셋 안 돼요.", [[0, 698.0], [14, 705.0], [31, 717.0], [38, 722.0], [49, 729.0], [64, 736.0], [81, 744.0]]], ["12:35", "여러분, 교회 부흥이 어떤 겁니까? 각자 각자 처한 곳에서 내가 하나님을 정말 잘 믿는 사람 아닙니까? 어, 그냥 와서 형식적으로 앉아 있는 신앙 아니고요. 각자가 예수 만나는 인격적인 만남이 절대 필요합니다. 아멘. 아멘. 오늘 주를 만날 때부터 우리 인생이 시작됩니다. 아멘. 하나님을 만나기 전까지는 우리는 종교인입니다. 그냥 교회 왔다 갔다 하는 겁니다. 그러다가 어느 순간 말씀의 은혜를 받기 시작하면서 예수 만나는 경험을 하게 되고 예수 만나자마자이야 내가 이렇게 신나고 좋은 신앙생활을 왜 이렇게 바보처럼 엉성하게 했을까? 회개하고 후회해요. 그리고 그때부터 뭡니까? 하나님이 나의 전부가 되신다는 거에 대한 소중한 소망이 기쁨으로 바꿔진다는 걸 아십니까?", [[0, 755.0], [5, 758.0], [23, 767.0], [33, 774.0], [41, 778.0], [60, 787.0], [76, 797.0]]], ["13:28", "예수 믿는 거 기쁜 겁니다. 아멘. 예수 믿는 거 즐거운 겁니다. 아멘. 예수 믿는 거 감사한 일입니다. 아멘. 오늘 그 마음에 부담이 아니고 기쁨을 가지고 살아가는 여러분 되기를 주의 이름으로 축원합니다. 아멘. 오늘 그런 인생 되셔야 돼요. 그래서이 지도자의 타락은 말라기에서도 심각하게 말하죠. 말라기 뭡니까? 지도자 타락이 말라기 뭐예요? 그렇죠. 하나님 앞에 드려진 예물의 문제죠. 재물의 문제예요. 재물에서 눈먼 거 어디 뭐 부셔진 거 깨진 거 그런 짐승들었잖아요. 구약의 제사는 짐승 갖다 바치는 거 아닙니까? 그거 갖다 바치는데 누가? 지도자들이. 그죠? 그들이 이상한 거 갖다 바쳤죠. 하나님께서 싫어하셨죠. 야, 그게 내가 그런 걸 바치는 걸 보고 내가 기뻐할 줄 아느냐? 그렇게 얘기하는 거죠. 너희 임금에게 어 뭐죠? 눈먼 짐승을 갖다 바쳐 봐라.", [[0, 808.0], [18, 816.0], [32, 823.0], [37, 826.0], [49, 833.0], [66, 840.0], [80, 848.0], [96, 856.0]]], ["14:23", "임금이 좋아하나? 다리 저는 짐승 갖다 바쳐라. 임금이 좋아하나? 임금이 싫어하는 것처럼 나도 안 좋아한다. 빨리 바꿔라. 그러고선 마음을 바꾸고 또 어 그들이 제사 지내는 거를 다르게 바꿔야 된다고 하나님 말씀하시잖아요. 오늘 우리 신앙관 동일합니다. 오늘 주를 만나는 성도들 하나님 앞에 신령과 진정으로 만나는 성도들 다 되셔야 될 줄로 믿습니다. 아멘. 아 오늘 그리스도 안에서 진정성을 가지고 그리스도 안에서 정직성을 가지고 하나님을 만나는 기쁨 있어야 됩니다. 아멘. 그래서 뭐든지 다 뭡니까? 주님 앞에 연관되는 거. 어, 주님 앞에 연관되는 거. 뭐가 필요하죠? 로마서 12장 1절에 말씀하시는 것처럼 영적 제사지요.", [[0, 863.0], [9, 867.0], [24, 876.0], [38, 883.0], [51, 889.0], [66, 898.0], [67, 899.0], [83, 908.0]]], ["15:12", "영적 제사가 있어야 돼요. 영적 제사. 영적 예배니라. 그지 않습니까? 어, 영적 예배드리는 성도 꼭 되셔야 됩니다. 오늘 여기서 결려되고 예배드리다가 조는 분이 있다면 오늘부터 좀 회개하시고 바꾸시고요. 예배드리다가 또 무슨 딴 생각하는 분 있으면 오늘은 말씀에 좀 집중해 보자 하고 거기에 집중하는 성도 그때부터 변화되기 시작하고요. 그때부터 신앙관이 바뀌기 시작하고 그때부터 예수가 내 마음에 들어오셔서 나의 주인이 되시는 경험이 일어나는 것입니다. 아멘. 오늘 그렇게 바뀌는 세종월드교회 여러분 되시기를 꼭 여러분들 기도하시고 힘쓰십시오. 아멘. 아멘. 두 번째는 뭡니까? 공동체의 윤리도덕적인 문제입니다. 첫 번째 뭐라고요? 지도자의 타락이라 그랬죠.", [[0, 912.0], [14, 921.0], [32, 930.0], [47, 936.0], [62, 945.0], [74, 953.0]]], ["16:00", "두 번째는 공동체의 윤리도덕 도덕적 문제입니다. 이게 왜 이렇게 됐냐면요. 여러분이 윤리도덕의 문제가 22절에 나오는 그런 얘기로부터 시작이 되지만 사실 앞에서부터 문제가 있었던 거예요. 레위인이 첩을 뒀다 했죠. 첩을 두고 난 다음에이 여자도 문제가 되게 많은 여자예요. 왜냐면은요. 이 여자도 남편이 있는 여자였어요. 근데 그 남편 버리고 세상에 레위에 첩이 됐어요. 뭐 이런 일이 다 있나 싶어요. 그리고 그러 그리고 난 다음에 그 남 그 남자를 가지고 레위인을 데리고 어디로 갑니까? 자기 집으로 들어가요. 자기 집으로 들어가서 그 남자는 그 레위인은 자기 장인을 만났고 그 집에 들어가서 하루 이틀 3일 하고 또 4일 밤 5일 밤까지 지내요. 그리고 장인이 계속 붙들어요. 만류해요. 가지 말라 그래요. 그때 레위인이 뭐라 합니까?", [[0, 960.0], [17, 968.0], [37, 978.0], [53, 986.0], [71, 993.0], [88, 1001.0]]], ["16:51", "내가 가야 될 일이 있어도 가야 됩니다 하고 이제 5일 지나고 난 다음에는 어 그 첩하고 같이 길을 떠납니다. 떠나고 난 다음에 어디로 가냐면 기브아로 가요. 기브아로 가는데 그 기브아에서 잠잘 곳을 찾다가 지나가는 노인을 발견해요. 그 그 노인이 뭐라 하냐면 우리 집에서 자자 그래요. 우리 집에 방이 있으니까 우리 집 가자 그래요. 그 그 집으로 갔어요. 그리고 그 어 그 노인이 환대해 주고 너무 잘해 줬어요. 그렇게 하고 났는데 어떤 일이 벌어지냐면 저녁에 오늘 22절을 보니까 뭐가 나오냐면요. 불량배들이 들어왔다는 거예요. 그 집을 에워쌌다는 거예요. 불량배들이. 불량배들이 에워싸 가지고 뭐 합니까? 들어와 가지고 얘기하는 거죠. 뭐라고요? 지금 너네 집에 묵고 있는 사람을 나한테 달라. 누구예요? 레위인이에요.", [[0, 1011.0], [23, 1019.0], [37, 1027.0], [61, 1037.0], [76, 1044.0], [92, 1053.0], [96, 1055.0]]], ["17:43", "아니 이놈들이 어떤 놈인데? 세상에 남자를 달라 그래. 아여 성적 타락입니다. 그거 지금 뭐라고 하는 겁니까? 그걸 보고 동성애라고 하는 거잖아요. 아니이 불량놈들이 들어왔으면 누굴 달라 그래야 돼요? 여자를 달라고 해야 되잖아요. 남자를 달라 그래요. 이 공동체의 윤리도덕적인 문제, 사회적인 윤리도덕적인 문제가 심각해진 거예요. 들어가 가지고 여자를 달라는 것도 심각한데 남자를 달라 그래요. 남자를. 그러니까이 노인이 뭐라고 합니까? 이 레위는 안 된다. 이 남자는 안 된다. 건들지 마라. 그 대신에 내 딸이 있다. 이것도 더 심각해요. 내 딸이 있다. 그러니까 내 딸 아무렇게 해라. 아, 그런 아버지 안 만나길 바랍니다. 어. 어, 내 딸이 있다. 그리고 여기에이 레위인의 첩도 있다. 이 둘 다 다 데리고 가라. 그리고이 남자는 건들지 마라.", [[0, 1063.0], [15, 1071.0], [28, 1077.0], [44, 1087.0], [53, 1091.0], [76, 1101.0], [94, 1109.0]]], ["18:35", "이래요. 무슨 일이 이런지 모르겠습니다. 그죠, 여러분? 집안에 도둑놈이 들어왔는데 하는 말이 다른 사람 건들지 말고 내 딸 데리고. 내 딸 데리고 가서네 마음대로 해. 그런 아빠 심각한 거 아닙니까? 여기 지금 심각한 노인이에요. 사회성이라는 거야. 사회성. 그러니까 이런게 만연한 거예요. 이 집만 있었던게 아니고 너도 나도 공공연하게 있어서 아무렇지도 않게 생각하는 거. 어, 소돔성도 그거 있었잖아요. 그래서 무너진 거잖아요. 그죠? 그러니까 이렇게 놓고 이러니까 뭐예요? 딸과 누구를 준다고? 첩을 준다는 거예요. 그리고 첩을 첩을 데려갔어요. 데려갔는데 이놈들이 세상에 밤새도록 이따이 첩을 갖다가 강간한 거예요. 그리고 아침에 새벽에 그 집에다가 던져 놨어요. 노인의 집에다가 던져 놨더니 그냥 빨래 넣는 것처럼 쫙 뻗었다는 거죠. 죽었다는 거, 살았다는 거예요. 죽었다는 거예요. 죽고 나니까 어떤 일이 벌어져요? 이 이 레위인이 성질이 나 가지고이 여자를 갖다가 12 토막을 냈어요. 이때서부터 시체 토막내는게 시작됐나 봐요. 12 토막을 냈어요. 그리고선 12 지파에게 다 보냈어요.", [[0, 1115.0], [20, 1124.0], [34, 1131.0], [53, 1142.0], [61, 1147.0], [78, 1156.0], [88, 1163.0], [104, 1171.0], [124, 1179.0]]], ["19:47", "왜 보냈을까요? 봐라. 여태까지 살면서 이런 일이 있었느냐? 나 오래 죽겠다. 너희들 나 도와라. 내가 군대를 일으켜서 저것들 가만두지 않겠다. 이렇게 하면서 원수가 없는 일. 이런 일이 만들어진게 오늘 결과적인 내용입니다. 그래서 마지막에 뭐라고요? 그것을 보는 자가 다 이르되 이스라엘 자손이 애굽 땅에서 올라온 날부터 오늘까지 이런 일은 일어나지도 아니하였고 보지도 못하였도다. 이 일을 생각하고 상의한 후에 말하자 하니라 봐요. 전에 없었다는 거예요. 12토막을 잘라서 보낸 것도 없었지만 이런 흉악한 일들은 있을 수 없는 일이에요. 우리에게 가장 심각한 위기가 뭐냐고요? 이런 심각한 일이 그럴 수도 있지라고 얘기하는 거예요. 그럴 수 없어요. 일어나면 안 되는 거예요. 이건 엄청 범죄 아닙니까? 안 되는 거예요. 누구 죽이는 거?", [[0, 1187.0], [19, 1195.0], [33, 1203.0], [51, 1211.0], [75, 1221.0], [89, 1230.0]]], ["20:37", "아니, 요즘에는 만연해서 죽었대. 또 누가 죽었대? 이거 쉽게 보지 마세요. 사람이 사람을 죽이는 거 안 돼요. 어디 사람을 사람을 죽여요? 그 있을 수 없는 거예요. 자살도 안 되는 거지만 타살은 더 안 되는 거예요. 그러니까 이거는 있을 수 없는 일이라 없는 일이야라고 깜짝 놀라는 일을 자꾸 만드셔야 돼요. 아멘. 아멘. 이거 여러분들 꼭 하셔야 됩니다. 왜 그럴까요? 여기에 뭐가 있었다고요? 이스라엘의 왕이 없었다는 거예요. 사회가 점점 어두워진다는 건 뭐하고 연결이 되냐면 하나님의 말씀이 저들에게 들려지지 않는다는 거예요. 그건 뭐의 문제가 있는 줄 아십니까? 믿음의 자녀들이 나가서 하나님의 말씀을 전하지 않기 때문에 세상에 하나님의 말씀이 없어서 생긴 위기란 말이에요. 누구 책임이에요? 우리 책임이에요. 우리 나가서 수많은 사람들에게 복음 전해야 돼요. 예수 십자가 전해야 되고 하나님 말씀 전해야 돼요.", [[0, 1237.0], [21, 1247.0], [39, 1253.0], [51, 1261.0], [65, 1269.0], [78, 1276.0], [84, 1278.0], [98, 1286.0]]], ["21:36", "아멘. 이거 꼭 하셔야 됩니다. 마태복음 5장에 보면 14장 14절부터 5장 14절에 뭐가 나오죠? 소금과 빛이 나옵니다. 어, 소금과 빛입니다. 소금은 뭐 하는 거죠? 세상 부패한 걸 막는 거잖아요. 빛은 뭡니까? 어두운 걸 비치는 겁니다. 어, 그죠? 어두운 걸 비치는 거예요. 그래서이 빛으로 뭐합니까? 어 그들로 너희 착한 행실을 보고 하나님 아버지께 영광을 올려 드려라. 이게 우리가 해야 될 믿음의 소망입니다. 가정에도 빛이 비춰야 되고요. 친구 사이에도요. 그리고 사회에서도 가까운 직장에서도요. 하나님의 빛이 거기에 비춰 주셔야 됩니다. 그 빛은 바로 뭐냐면요. 예수 그리스도 안에 생명이 있다고 하는 복음입니다.", [[0, 1296.0], [1, 1297.0], [20, 1308.0], [31, 1312.0], [41, 1318.0], [61, 1329.0], [74, 1336.0]]], ["22:24", "오늘이 복음이 살아 움직이는 교회가 되어야 합니다. 아멘. 이것이 무너지는 순간 세상은 점점점 어두워질 것이고 그리고 세상이 점점점 어두워질 때 빛은 점점점 찬란하게 빛나야 됩니다. 아멘. 어둠 속에 빛은 더 밝아야 되지 않을까요? 세상이 점점 어두울수록 그리스도인들은 하나님의 말씀의 빛을 밝게 비칠 수 있는 영향력을 만들어 내셔야 합니다. 아멘. 그래 여러분들 저와 여러분들 거기서 뭡니까? 예수 믿고 구원받고 거룩한 백성이 되는 걸로 변화와 바뀌 있는 겁니다. 아무 영향 없는 사람들, 아무 영향력이 없는 사람들 안 돼요. 하나님 말씀에 영향력을 가지고 살아야 합니다. 오늘 공동체가 그게 절대 필요하다는 걸 놓치면 안 됩니다.", [[0, 1344.0], [7, 1347.0], [17, 1354.0], [26, 1360.0], [40, 1367.0], [49, 1373.0], [65, 1380.0], [76, 1386.0]]], ["23:13", "교회는 사회의 영향력을 발휘해야 합니다. 사회가 무너지고 있다는 순간은 뭐가 무너졌다는 거죠? 영적인 타락이 생겼다는 겁니다. 사회가 무너졌다는 건 영적인 타락입니다. 그래 갖고 교회도 자꾸 사람들이 오고 예배를 드리고 기도를 하러 오고 하는 일들이 자꾸 줄어들어서 어느 순간부터 주일만 잠깐 가는 일 거기에는 그리스도의 빛이 비춰지지 않습니다. 그리스도의 빛은 하나님을 찾는 자들에게 하나님의 말씀을 듣는 자들에게 그 영향력을 자꾸 끼치게 되는 겁니다. 아멘. 그래서 오늘 그 일에 저와 여러분들이 해내셔야 됩니다. 세종에 세종에도 점점 밝고 그러죠 여러분 이제 크리스마스가 되니까 성탄절 트리 걸어 놓고 뭐 걸어 놓죠? 이건 빛 아니에요.", [[0, 1393.0], [13, 1401.0], [21, 1406.0], [38, 1414.0], [47, 1421.0], [62, 1430.0], [77, 1437.0]]], ["24:04", "성탄절 트리가 무슨 빛이에요? 이건 빛 아니에요. 빛은 성도들의 입에서 나오는 그리스도의 십자가의 복음입니다. 아멘. 이게 살아 있어야 됩니다. 여러분들이 움직임이 있어야 됩니다. 아멘. 어, 생명을 살리는 일이 내 안에 있구나라고 생각해야 됩니다. 너희가 하나님의 성전인 것과 하나님의 성령이 너희 안에 계시는 것을 알지 못하느냐? 그런 것처럼 우리가 하나님의 성전인 걸 잊어먹지 마십시오. 아멘. 그래서이 성전이 뭐 해야 된다고요? 내 주변에 빛을 비춰 주는 역할을 꼭 감당하셔야 됩니다. 그거를 부담으로 하셔야 됩니다. 무슨 담으로요? 부담 부담으로 하셔야 됩니다. 그거를 그냥 넘기면 안 돼요. 부담으로 그 일을 하셔야 돼요. 세상이 점점 깜깜해지는 거 우리가 해야 될 몫입니다. 수많은 사람들이 예수 안 믿는 거 우리가 그들에게 복음을 전해야 될 몫입니다.", [[0, 1444.0], [14, 1453.0], [15, 1453.0], [23, 1457.0], [33, 1462.0], [53, 1471.0], [59, 1473.0], [75, 1483.0], [91, 1490.0]]], ["24:58", "그래서 그 복음으로 그 영혼들이 주님 앞에 달려오고 생명을 얻는 죄인에서 의인으로 바뀌어 주는이 역할이 저들에게 하나님을 만나는 기회로 삼으셔야 됩니다. 아멘. 아멘. 그게 생명력 있는 교회의 원초적인 본능이에요. 생명력 있는 교회의 원초적인 본능이라고요. 나는 복음을 전해야 됩니다. 나는 하나님 말씀을 전하지 않고서는 견딜 수가 없습니다. 내 옆 사람에게 그리스도의 복음의 영향력을 끼쳐야 됩니다. 이것들을 여러분들 가슴속에 갖고 달려가지 않으면 우리는 어느 순간의 생명이 계속 잠자고 있게 됩니다. 깨어 일으키시길 바랍니다. 아멘. 아멘. 그래서 너희 빛을 사람 앞에 비추게 하여. 너희 빛을 사람 앞에 비추게 하여. 그죠? 그것을 여러분들 실행에 옮기는 성도 되셔서 영향력 있는 공동체로 바꿔 주시길 바랍니다.", [[0, 1498.0], [15, 1506.0], [23, 1512.0], [36, 1520.0], [46, 1525.0], [59, 1532.0], [73, 1540.0], [90, 1548.0]]], ["25:54", "여러분 성도들은요. 첫 번째가 뭐라고요? 변화해야 된다고요. 교회 오면 뭐 해야 된다고요? 변화되셔야 됩니다. 변화는 뭘 통해서 만들어져? 예수 만날 때 됩니다. 예수 만날 때 변화됩니다. 예수 만날 때 바뀝니다. 예수 만날 때 생명 얻는 겁니다. 변화의 첫 번째가 생명 얻는 거거든요. 생명을 얻는다는 걸 다른 말로 하면 뭔지 아십니까? 신분의 변화가 있다는 거예요. 죄인이 의인이 되고 마귀의 자녀가 하나님의 자녀로 변화가 됐다는 겁니다. 그게 신분의 변화입니다. 신분의 변화가 있다면 두 번째로가 뭡니까? 이제부터 내가 그리스도인 됐습니다. 그리스도인 된 삶의 특징이 뭔지 아십니까? 내 옆사람에게 예수 믿게 하는 성도의 영향력입니다. 그걸 보고 뭐라고 하냐면 성도라고 수준의 변화라고 합니다. 좀 아까 얘기는 뭐죠? 나 혼자 변화되고 예수 만나는 거 신분의 변화라고 한다면 그다음부터 예수 믿고 내 옆 사람에게 하나님의 복음의 영향력을 끼치는 거 그걸 보고 뭐라고 합니까? 신분의 변화라고 합니다.", [[0, 1554.0], [18, 1562.0], [36, 1569.0], [56, 1578.0], [71, 1586.0], [89, 1595.0], [103, 1603.0], [119, 1610.0]]], ["26:54", "그거를 우리가 성화라고 얘기할 수 있습니다. 오늘 그 일이 구원의 방법입니다. 그 구원의 첫 번째 칭의, 구원의 방법의 두 번째 뭡니까? 성화입니다. 이것이 수많은 어 우리 세종월드교회 성도들 마음속에 붙들어 먹겨져야 합니다. 아멘. 그리고 그걸로 하나님 앞에 긴장된 인생으로 사는 거. 그래서 내 옆 사람에게 복음으로 그 영혼들을 변화시키고 바꿔 놓는 거. 한마디로 말하면 뭐죠? 영혼 전도하는 겁니다. 내 옆 사람에게 교회 한번 와 봐. 예수 말씀 말씀 들어 봐. 그리고 인터넷 열어보고 봐봐. 우리 인터넷에 어 세 어 세종월드교회 치면 이렇게 우리 설교가 나와 한번 들어 봐. 그리고 좋으면 한번 교회 한번 와 봐. 이렇게 옆 사람에게 얘기해 줄 수 있는 거. 그래서 그들이 교회로 올 수 있는 기회를 얻는 거, 만드는 거 중요합니다.", [[0, 1614.0], [15, 1622.0], [32, 1632.0], [33, 1633.0], [58, 1643.0], [65, 1645.0], [88, 1656.0]]], ["27:46", "어, 그러니까 우리 교회도요. 새벽에 나오는 건 어려울 수 있지만 세 가지는 하셔야 돼요. 첫 번째 주일을 꼭 지키셔야 됩니다. 두 번째 그래도 3일 밤이니까 수요 예배는 참석해야지. 그리고 수요일 지나고 난 다음에 이틀에 금요일 저녁 예배도 왔으면 좋겠다. 이렇게 해서 한 명 한 명씩 늘어나는 교회. 한 명 한 번씩이 좀 늘어나서 너도 나도가 주일만 은혜 받으면 그것도 좋지만 그거는 조금 많이 부족해요. 수요일 날 예배드릴 때 은혜받지만 그것도 좋지만 조금만 더 2% 부족합니다. 그렇게하고 금요 기도까지 오면 금요 예배까지 오면 얼마나 좋을까요? 세 번 오면은 그래도 마음에 말씀을 듣고 흔들림이 없을 겁니다. 세 가지 꼭 지키도록 옆 사람에게도 전달하시고 예배 예배 참석하자 은혜받자 그리고 거기서 더 목사님 저는 기도가 더 필요한 사람입니다. 그때 하는게 새벽에 6시에 나와서 말씀 듣고 아멘입니다 하고 기도하는 겁니다.", [[0, 1666.0], [4, 1669.0], [22, 1677.0], [37, 1684.0], [55, 1691.0], [75, 1703.0], [91, 1711.0], [106, 1719.0]]], ["28:50", "할렐루야. 아멘. 오늘 그렇게 가는 성도에서 믿음으로 든든하게 세워지는 세종월드교회 여러분 다 되시기를 주의 이름으로 축복합니다.", [[0, 1730.0], [1, 1731.0]]]];
+const toSec=t=>t.split(':').reduce((a,b)=>a*60+ +b,0);
+const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const S=T.map(([t])=>toSec(t));
+const W=T.map(([,x])=>x.split(/\s+/).filter(Boolean));
+// 단어별 시작 시간: 자막 구간 시작점([단어순번, 초])이 있으면 그 사이를, 없으면 문단 전체를 글자 수 비율로 나눔
+const WT=W.map((ws,i)=>{const end=i+1<S.length?S[i+1]:END;const A=(T[i][2]&&T[i][2].length)?T[i][2]:[[0,S[i]]];const out=new Array(ws.length);
+  A.forEach(([w0,a],k)=>{const w1=k+1<A.length?A[k+1][0]:ws.length,b=k+1<A.length?A[k+1][1]:end;const part=ws.slice(w0,w1);const tot=part.reduce((n,w)=>n+w.length+1,0)||1;let c=0;part.forEach((w,m)=>{out[w0+m]=a+(b-a)*c/tot;c+=w.length+1;});});
+  for(let j=0;j<ws.length;j++)if(out[j]==null)out[j]=j?out[j-1]:S[i];return out;});
+const list=document.getElementById('list'), scroller=document.getElementById('scroll');
+list.innerHTML=T.map(([t],i)=>`<div class="seg" data-i="${i}"><div class="av">임</div><div><div class="who">임헌규 목사<button data-s="${S[i]}">${t}</button></div><div class="tx"></div></div></div>`).join('');
+const segs=[...list.children];
+function renderTx(i,k){const tx=segs[i].querySelector('.tx');tx.innerHTML=W[i].map((w,j)=>{let h=esc(w);if(k&&w.includes(k))h=h.split(esc(k)).join('<mark>'+esc(k)+'</mark>');return `<span class="w" data-i="${i}" data-j="${j}">${h}</span>`;}).join(' ');}
+T.forEach((_,i)=>renderTx(i,''));
+const q=document.getElementById('q'),cnt=document.getElementById('cnt');
+q.addEventListener('input',()=>{const k=q.value.trim();let n=0;segs.forEach((el,i)=>{renderTx(i,k);const ok=!k||T[i][1].includes(k);el.classList.toggle('hide',!ok);if(k&&ok)n++;});cnt.textContent=k?`'${k}' ${n}개 구간`:'';});
+
+/* ---- 유튜브 플레이어 ---- */
+let player=null, ready=false, pending=null;
+const START=(()=>{const m=location.hash.match(/t=(\d+)/);return m?+m[1]:S[0];})();
+const lsGet=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d;}catch(e){return d;}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}};
+let lastSave=0;
+function saveProg(t,force){if(!force&&Date.now()-lastSave<5000)return;lastSave=Date.now();const P=lsGet('sermon-progress',{});const o=P[VID]||{};const dur=(player&&player.getDuration&&player.getDuration())||END;P[VID]={t:Math.floor(t),at:Date.now(),done:o.done||t/dur>=0.9};lsSet('sermon-progress',P);}
+const bm=document.getElementById('bm');
+const drawBm=()=>{const on=lsGet('sermon-saved',[]).includes(VID);bm.classList.toggle('on',on);bm.textContent=on?'★ 저장됨':'☆ 저장';};
+bm.onclick=()=>{let s=lsGet('sermon-saved',[]);s=s.includes(VID)?s.filter(v=>v!==VID):[VID,...s];lsSet('sermon-saved',s);drawBm();};
+drawBm();
+const tag=document.createElement('script');tag.src='https://www.youtube.com/iframe_api';document.head.appendChild(tag);
+window.onYouTubeIframeAPIReady=()=>{player=new YT.Player('yt',{videoId:VID,playerVars:{playsinline:1,rel:0,start:START},events:{onReady:()=>{ready=true;if(pending!=null){seek(pending);pending=null;}}}});};
+function seek(t){if(!ready){pending=t;return;}player.seekTo(Math.max(0,t-0.5),true);player.playVideo();}
+
+/* ---- 재생 위치에 맞춰 스크립트 따라가기 ---- */
+let follow=true, lastI=-1, lastW=null, userScrollAt=0;
+/* ---- 설정: 글자 크기 ---- */
+(()=>{const sizes=[[0.88,'가',13],[1,'가',15],[1.15,'가',17],[1.3,'가',19],[1.5,'가',21]];
+  let cur=1; try{const v=parseFloat(localStorage.getItem('sermon-font'));if(v)cur=v;}catch(e){}
+  const box=document.getElementById('fsz');
+  const apply=v=>{cur=v;document.documentElement.style.setProperty('--fz',v);try{localStorage.setItem('sermon-font',v);}catch(e){}box.innerHTML=sizes.map(([z,t,px])=>`<button data-z="${z}" class="${z===cur?'on':''}" style="font-size:${px}px" aria-label="글자 크기 ${Math.round(z*100)}%">${t}</button>`).join('');};
+  box.onclick=e=>{const b=e.target.closest('button');if(b)apply(+b.dataset.z);};
+  document.getElementById('gear').onclick=()=>document.getElementById('setp').classList.toggle('on');
+  apply(cur);})();
+const fbtn=document.getElementById('follow');
+fbtn.onclick=()=>{follow=!follow;fbtn.classList.toggle('on',follow);fbtn.textContent=follow?'따라가기 ON':'따라가기 OFF';if(follow)lastI=-1;};
+scroller.addEventListener('touchmove',()=>userScrollAt=Date.now(),{passive:true});
+scroller.addEventListener('wheel',()=>userScrollAt=Date.now(),{passive:true});
+function locate(t){let i=0;for(let k=0;k<S.length;k++)if(S[k]<=t)i=k;let j=0;WT[i].forEach((wt,k)=>{if(wt<=t)j=k;});return [i,j];}
+setInterval(()=>{
+  if(!ready||!player.getPlayerState)return; const st=player.getPlayerState(); if(st!==1&&st!==3)return;
+  const t=player.getCurrentTime(); saveProg(t); if(t<S[0]-1)return;
+  const [i,j]=locate(t);
+  if(i!==lastI){segs.forEach(s=>s.classList.remove('now'));segs[i].classList.add('now');lastI=i;
+    if(follow&&Date.now()-userScrollAt>4000&&document.getElementById('txt').classList.contains('on')){const r=segs[i].offsetTop-8;scroller.scrollTo({top:r,behavior:'smooth'});}}
+  const w=segs[i].querySelector(`.w[data-j="${j}"]`); if(w!==lastW){if(lastW)lastW.classList.remove('say');if(w)w.classList.add('say');lastW=w;}
+},250);
+
+window.addEventListener('pagehide',()=>{try{if(ready)saveProg(player.getCurrentTime(),true);}catch(e){}});
+document.addEventListener('visibilitychange',()=>{try{if(document.hidden&&ready)saveProg(player.getCurrentTime(),true);}catch(e){}});
+
+
+/* ---- 듣기 모드: 영상은 작게, 자막은 크게 ---- */
+const fmtT=s=>{s=Math.max(0,Math.floor(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=String(s%60).padStart(2,'0');return h?`${h}:${String(m).padStart(2,'0')}:${x}`:`${m}:${x}`;};
+const ppBtn=document.getElementById('pp'), tmEl=document.getElementById('tm'), tdEl=document.getElementById('td'), skEl=document.getElementById('sk');
+let dragging=false;
+function setMini(on){document.body.classList.toggle('mini',on);lsSet('sermon-mini',on);document.getElementById('lm').textContent=on?'🎬 영상 크게':'🎧 듣기 모드';}
+document.getElementById('lm').onclick=()=>setMini(!document.body.classList.contains('mini'));
+document.getElementById('ex').onclick=()=>setMini(false);
+ppBtn.onclick=()=>{if(!ready){pending=START;return;}const st=player.getPlayerState();if(st===1||st===3)player.pauseVideo();else player.playVideo();};
+const jump=d=>{if(!ready)return;player.seekTo(Math.max(0,player.getCurrentTime()+d),true);};
+let SKIP=10; try{const v=parseInt(localStorage.getItem('sermon-skip'));if(v)SKIP=v;}catch(e){}
+const bkB=document.getElementById('bk'), fwB=document.getElementById('fw'), skp=document.getElementById('skp');
+function setSkip(v){SKIP=v;try{localStorage.setItem('sermon-skip',v);}catch(e){}bkB.textContent='-'+v;fwB.textContent='+'+v;bkB.setAttribute('aria-label',v+'초 뒤로');fwB.setAttribute('aria-label',v+'초 앞으로');
+  skp.innerHTML=[5,10,15,30].map(s=>`<button data-s="${s}" class="${s===SKIP?'on':''}" style="font-size:13px;min-width:46px">${s}초</button>`).join('');}
+skp.onclick=e=>{const b=e.target.closest('button');if(b)setSkip(+b.dataset.s);};
+bkB.onclick=()=>jump(-SKIP); fwB.onclick=()=>jump(SKIP);
+setSkip(SKIP);
+skEl.addEventListener('input',()=>{dragging=true;document.getElementById('line').style.setProperty('--p',(skEl.value/10)+'%');const dur=(ready&&player.getDuration())||END;tmEl.textContent=fmtT(skEl.value/1000*dur);});
+skEl.addEventListener('change',()=>{dragging=false;if(!ready)return;const dur=player.getDuration()||END;userScrollAt=0;player.seekTo(skEl.value/1000*dur,true);});
+setInterval(()=>{if(!ready||!player.getPlayerState)return;const st=player.getPlayerState();ppBtn.textContent=(st===1||st===3)?'❚❚':'▶';const dur=player.getDuration()||END, t=player.getCurrentTime();tdEl.textContent=fmtT(dur);if(!dragging){tmEl.textContent=fmtT(t);skEl.value=Math.round(t/dur*1000);document.getElementById('line').style.setProperty('--p',(skEl.value/10)+'%');}},500);
+tdEl.textContent=fmtT(END);
+if(lsGet('sermon-mini',false)) setMini(true);
+document.getElementById('mtitle').textContent=document.querySelector('.head h1').textContent;
+
+/* ---- 단어·시간 누르면 그 위치부터 재생 ---- */
+list.addEventListener('click',e=>{
+  const w=e.target.closest('.w'); if(w){userScrollAt=0;seek(WT[+w.dataset.i][+w.dataset.j]);return;}
+  const b=e.target.closest('.who button'); if(b){userScrollAt=0;seek(+b.dataset.s);}
+});
+
+/* ---- 탭 / 구간 바로가기 ---- */
+const tabs=document.querySelectorAll('.tabs button');
+function show(t){tabs.forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===t));scroller.scrollTop=0;}
+tabs.forEach(b=>b.onclick=()=>show(b.dataset.t));
+document.querySelectorAll('.chap a').forEach(a=>a.onclick=e=>{e.preventDefault();show('txt');lastI=-1;userScrollAt=0;seek(+a.dataset.s);});
+</script>
+</body>
+</html>
