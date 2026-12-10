@@ -1,6 +1,6 @@
 // 온라인이면 항상 GitHub에 올라간 최신 버전을 받아오고, 오프라인이면 마지막으로 받은 버전을 보여 줍니다.
 // 출석 기록은 여기(캐시)가 아니라 브라우저 저장소(localStorage)에 있어서 업데이트해도 지워지지 않습니다.
-const CACHE = 'attendance-v10';
+const CACHE = 'attendance-v11';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {

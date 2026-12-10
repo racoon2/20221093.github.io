@@ -126,6 +126,8 @@ if(v>0)fetch('app-version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json
 .cc i{font-style:normal;color:var(--mute)}.cc.em{visibility:hidden}
 .cc.has{background:var(--soft)}.cc.has i{color:var(--ink);font-weight:700}
 .cc.td{outline:2px solid var(--ok);outline-offset:-2px}
+.cc.off{opacity:.35}.cc.sd{background:transparent;border:1px dashed var(--line)}.cc em.n{color:var(--mute)}
+.svn{display:block;font-size:12px;font-weight:600;color:var(--mute)}
 .cc em{font-style:normal;font-weight:800;font-size:13px;line-height:1.2}.cc em.g{color:var(--g)}.cc em.r{color:var(--red)}
 </style>
 <section id="v-log" hidden>
@@ -139,6 +141,8 @@ if(v>0)fetch('app-version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json
 .dept{margin-bottom:16px}
 .dh{display:flex;gap:8px;align-items:center;padding:12px 14px;background:var(--soft)}
 .dh input{flex:1;font-weight:800}
+.svbox{margin:0 0 14px}.lbl2{display:block;font-size:13px;font-weight:600;color:var(--mute);margin:0 2px 6px}
+.svs{display:flex;flex-wrap:wrap;gap:6px}.chip.sv{min-height:38px;padding:6px 12px;font-size:14px}.chip.sv small{opacity:.7;margin-left:2px}
 .mrow{display:flex;gap:8px;align-items:center;padding:8px 14px;border-top:1px solid var(--line)}
 .mrow input{flex:1}
 .add{display:flex;gap:8px;padding:10px 14px;border-top:1px solid var(--line)}
@@ -160,6 +164,7 @@ if(v>0)fetch('app-version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json
   <div class="sub"><button class="chip" data-s="depts" aria-pressed="true">부서·인원</button><button class="chip" data-s="users" aria-pressed="false">담당자</button><button class="chip" data-s="data" aria-pressed="false">백업</button></div>
   <div id="a-depts">
     <div class="bar"><input type="text" id="newDept" placeholder="새 부서 이름" style="flex:1"><button class="btn pri" id="addDept">부서 추가</button></div>
+    <div class="svbox"><span class="lbl2">출석 요일</span><div class="svs" id="newDays"></div></div>
     <div id="sList"></div>
     <p class="note">인원을 빼도 지난 출석 기록은 남고 언제든 되돌릴 수 있어요. 부서를 삭제하면 목록에서 사라지지만 기록 데이터는 지워지지 않아요.</p>
   </div>
@@ -259,6 +264,13 @@ const addDays=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return ymd(d)};
 const DOW='일월화수목금토';
 const md=s=>{const d=parse(s);return `${d.getMonth()+1}/${d.getDate()}(${DOW[d.getDay()]})`};
 const live=d=>d.members.filter(m=>m.active!==false);
+const SVC=[{d:3,n:'수요예배'},{d:4,n:'목요예배'},{d:5,n:'금요예배'},{d:6,n:'대학부 예배'},{d:0,n:'주일예배'}];
+const sdays=d=>(d&&Array.isArray(d.days)&&d.days.length)?d.days:null;
+const isSvc=(d,date)=>{const s_=sdays(d);return !s_||s_.includes(parse(date).getDay())};
+const svcName=(d,date)=>{const w=parse(date).getDay();return sdays(d)&&sdays(d).includes(w)?(SVC.find(x=>x.d===w)||{}).n:''};
+const nextSvc=(d,date,dir)=>{let k=addDays(date,dir);if(!sdays(d))return k;for(let i=0;i<8&&!isSvc(d,k);i++)k=addDays(k,dir);return k};
+const snapSvc=(d,date)=>isSvc(d,date)?date:nextSvc(d,date,-1);
+const svcChips=(sel,attr)=>SVC.map(x=>`<button class="chip sv" ${attr} data-w="${x.d}" aria-pressed="${sel.includes(x.d)}">${x.n} <small>${'일월화수목금토'[x.d]}</small></button>`).join('');
 const isOn=(r,mid)=>(r&&r.marks&&r.marks[mid])===true;
 ui.date=today;ui.week=monday(today);
 
@@ -278,9 +290,9 @@ async function setMarks(changes){ // [[memberId,bool]]
   catch(e){console.error(e);st(errMsg(e,'저장'))}
 }
 $('cDate').onchange=e=>{if(e.target.value){ui.date=e.target.value;render()}};
-$('dPrev').onclick=()=>{ui.date=addDays(ui.date,-1);render()};
-$('dNext').onclick=()=>{ui.date=addDays(ui.date,1);render()};
-$('cDepts').onclick=e=>{const b=e.target.closest('[data-d]');if(b){ui.dept=b.dataset.d;saveUi();render()}};
+$('dPrev').onclick=()=>{ui.date=nextSvc(dept(),ui.date,-1);render()};
+$('dNext').onclick=()=>{ui.date=nextSvc(dept(),ui.date,1);render()};
+$('cDepts').onclick=e=>{const b=e.target.closest('[data-d]');if(b){ui.dept=b.dataset.d;ui.date=snapSvc(dept(),ui.date);saveUi();render()}};
 $('cList').onclick=e=>{const b=e.target.closest('[data-m]');if(b)setMarks([[b.dataset.m,marks[b.dataset.m]!==true]])};
 $('cStats').onclick=e=>{if(!e.target.closest('#allP'))return;const d=dept();const ms=live(d).filter(m=>marks[m.id]!==true);if(ms.length)setMarks(ms.map(m=>[m.id,true]))};
 let clrArm=false;
@@ -289,14 +301,16 @@ $('clr').onclick=()=>{
   clrArm=false;$('clr').textContent='이 날짜 비우기';const c=Object.keys(marks).map(k=>[k,false]);if(c.length)setMarks(c)};
 
 function renderCheck(){
-  $('cDate').value=ui.date;$('dLabel').textContent=md(ui.date).replace('(',' (')+(ui.date===today?' · 오늘':'');
+  if(!renderCheck.snapped&&dept()){renderCheck.snapped=1;ui.date=snapSvc(dept(),ui.date);watch()}
+  const sn=svcName(dept(),ui.date);
+  $('cDate').value=ui.date;$('dLabel').textContent=md(ui.date).replace('(',' (')+(sn?' · '+sn:'')+(ui.date===today?' · 오늘':'');
   $('cDepts').innerHTML=depts.map(d=>`<button class="chip" data-d="${esc(d.id)}" aria-pressed="${d.id===dept()?.id}">${esc(d.name)}</button>`).join('');
   const d=dept();
   if(!d){$('cList').innerHTML=`<div class="empty">${isAdmin()?'‘관리’ 탭에서 부서를 먼저 추가해 주세요.':'맡은 부서가 아직 없어요. 전체 담당자에게 부서 지정을 요청해 주세요.'}</div>`;$('cStats').innerHTML='';return}
   const list=live(d);
   if(!list.length){$('cList').innerHTML=`<div class="empty">이 부서에 인원이 없어요.${isAdmin()?' ‘관리’ 탭에서 추가해 주세요.':''}</div>`;$('cStats').innerHTML='';return}
   const n=list.filter(m=>marks[m.id]===true).length;
-  $('cStats').innerHTML=`<span>재적<b>${list.length}</b></span><span>출석<b>${n}</b></span><span>미출석<b>${list.length-n}</b></span><button class="btn" id="allP">전원 출석</button>`;
+  $('cStats').innerHTML=(isSvc(d,ui.date)?'':`<span class="warn" style="flex-basis:100%;margin:0">이날은 ${esc(d.name)} 출석 요일이 아니에요. ‹ › 로 예배일로 옮길 수 있어요.</span>`)+`<span>재적<b>${list.length}</b></span><span>출석<b>${n}</b></span><span>미출석<b>${list.length-n}</b></span><button class="btn" id="allP">전원 출석</button>`;
   $('cList').innerHTML=list.map((m,i)=>{const on=marks[m.id]===true;return `<button class="prow" data-m="${esc(m.id)}" aria-pressed="${on}"><span class="no">${i+1}</span><span class="nm">${esc(m.name)}</span><span class="ck">${on?'○':''}</span></button>`}).join('');
 }
 
@@ -324,7 +338,7 @@ async function monthRecs(d,mo){const s=await getDocs(query(collection(db,'att_re
 
 function detailHtml(d,date,r){
   const {on,off,has}=split(d,r);
-  return `<div class="dt-h"><button class="btn" data-act="back">‹ 뒤로</button><div class="dt-t"><b>${esc(d.name)}</b><span>${md(date).replace('(',' (')}${date===today?' · 오늘':''}</span></div></div>
+  return `<div class="dt-h"><button class="btn" data-act="back">‹ 뒤로</button><div class="dt-t"><b>${esc(d.name)}</b><span>${md(date).replace('(',' (')}${svcName(d,date)?' · '+svcName(d,date):''}${date===today?' · 오늘':''}</span></div></div>
   ${has?`<div class="card grp"><div class="gh cg big">참석 ${on.length}명</div><div class="ngrid">${on.map(m=>`<span class="ng">${esc(m.name)}</span>`).join('')||'<span class="cn">없음</span>'}</div></div>
   <div class="card grp"><div class="gh cr big">미참석 ${off.length}명</div><div class="ngrid">${off.map(m=>`<span class="nr">${esc(m.name)}</span>`).join('')||'<span class="cn">없음</span>'}</div></div>`
   :`<div class="card"><div class="empty">이날은 아직 출석 체크를 안 했어요.</div></div>`}
@@ -347,7 +361,8 @@ async function renderLog(){
       else{
         const rs=await Promise.all(depts.map(d=>dayRec(d,ui.ldate)));
         html=depts.map((d,i)=>{const {on,off,has}=split(d,rs[i]);
-          return `<button class="drow" data-act="dept" data-d="${esc(d.id)}"><b>${esc(d.name)}</b><span class="dc">${has?cnt(on.length,off.length):'<span class="cn">체크 안 함</span>'}</span><span class="chev">›</span></button>`}).join('');
+          const sv=isSvc(d,ui.ldate);
+          return `<button class="drow" data-act="dept" data-d="${esc(d.id)}"><b>${esc(d.name)}${svcName(d,ui.ldate)?`<small class="svn">${svcName(d,ui.ldate)}</small>`:''}</b><span class="dc">${has?cnt(on.length,off.length):`<span class="cn">${sv?'체크 안 함':'예배 없는 날'}</span>`}</span><span class="chev">›</span></button>`}).join('');
         html=`<div class="card">${html}</div>`;
       }
     }else{
@@ -357,11 +372,13 @@ async function renderLog(){
         const first=new Date(y,mm-1,1),n=new Date(y,mm,0).getDate(),lead=(first.getDay()+6)%7;
         let cells='';for(let i=0;i<lead;i++)cells+='<span class="cc em"></span>';
         for(let dd=1;dd<=n;dd++){const k=ui.month+'-'+pad(dd);const {on,off,has}=split(sel,by[k]);const dow=(lead+dd-1)%7;
+          const sv=isSvc(sel,k);
           cells+=has?`<button class="cc has${k===today?' td':''}" data-act="day" data-date="${k}"><i class="${dow===6?'su':''}">${dd}</i><em class="g">${on.length}</em><em class="r">${off.length}</em></button>`
-                   :`<span class="cc${k===today?' td':''}"><i class="${dow===6?'su':''}">${dd}</i></span>`}
+                   :sdays(sel)&&sv?`<button class="cc sd${k===today?' td':''}" data-act="day" data-date="${k}"><i class="${dow===6?'su':''}">${dd}</i><em class="n">–</em></button>`
+                   :`<span class="cc${sdays(sel)?' off':''}${k===today?' td':''}"><i class="${dow===6?'su':''}">${dd}</i></span>`}
         html=`<div class="dt-h"><button class="btn" data-act="back">‹ 뒤로</button><div class="dt-t"><b>${esc(sel.name)}</b><span>${y}년 ${mm}월</span></div></div>
         <div class="card cal"><div class="cw">${'월화수목금토일'.split('').map((w,i)=>`<span${i===6?' class="su"':''}>${w}</span>`).join('')}</div><div class="cg7">${cells}</div></div>
-        <p class="note"><span style="color:var(--g)">초록</span> 참석 · <span style="color:var(--red)">빨강</span> 미참석 인원이에요. 숫자가 있는 날을 누르면 이름이 보여요.</p>`;
+        <p class="note"><span style="color:var(--g)">초록</span> 참석 · <span style="color:var(--red)">빨강</span> 미참석 인원이에요. 점선 칸은 아직 체크 안 한 예배일이고, 흐린 날은 예배가 없는 날이에요. 날짜를 누르면 이름이 보여요.</p>`;
       }else{
         const all=await Promise.all(depts.map(d=>monthRecs(d,ui.month)));
         html=`<div class="card">${depts.map((d,i)=>{const days=Object.values(all[i]).filter(r=>split(d,r).has).length;
@@ -376,14 +393,19 @@ async function renderLog(){
 /* ── 관리: 부서·인원 ── */
 document.querySelector('#v-admin .sub').onclick=e=>{const b=e.target.closest('[data-s]');if(b){ui.sub=b.dataset.s;renderAdmin()}};
 async function saveDept(d,patch){st('저장 중…');try{await updateDoc(doc(db,'att_depts',d.id),patch);Object.assign(d,patch);st('저장됨')}catch(e){console.error(e);st(errMsg(e,'저장'))}renderAdmin()}
+let newDays=[];
+$('newDays').onclick=e=>{const b=e.target.closest('[data-w]');if(!b)return;const w=+b.dataset.w;newDays=newDays.includes(w)?newDays.filter(x=>x!==w):[...newDays,w];renderNewDays()};
+function renderNewDays(){$('newDays').innerHTML=svcChips(newDays,'')}
 $('addDept').onclick=async()=>{const v=$('newDept').value.trim();if(!v)return;
-  try{const data={name:v,order:Date.now(),members:[]};const r=await addDoc(collection(db,'att_depts'),data);depts.push({id:r.id,...data});ui.dept=r.id;$('newDept').value='';st('저장됨')}catch(e){console.error(e);st(errMsg(e,'부서 추가'))}renderAdmin()};
+  if(!newDays.length){st('출석 요일을 하나 이상 골라 주세요');$('newDays').scrollIntoView({block:'center'});return}
+  try{const data={name:v,order:Date.now(),members:[],days:[...newDays].sort()};newDays=[];renderNewDays();const r=await addDoc(collection(db,'att_depts'),data);depts.push({id:r.id,...data});ui.dept=r.id;$('newDept').value='';st('저장됨')}catch(e){console.error(e);st(errMsg(e,'부서 추가'))}renderAdmin()};
 $('newDept').onkeydown=e=>{if(e.key==='Enter')$('addDept').click()};
 const armed=new Set();
 function arm(b,k,txt,orig){if(armed.has(k))return true;armed.add(k);b.textContent=txt;setTimeout(()=>{armed.delete(k);b.textContent=orig},3000);return false}
 $('sList').onclick=async e=>{
   const b=e.target.closest('button');if(!b)return;const d=depts.find(x=>x.id===b.dataset.d);if(!d)return;
   const a=b.dataset.act;
+  if(a==='svc'){const w=+b.dataset.w,cur=d.days||[];const nd=cur.includes(w)?cur.filter(x=>x!==w):[...cur,w];if(!nd.length){st('출석 요일은 하나 이상 있어야 해요');return}await saveDept(d,{days:nd.sort()});return}
   if(a==='addm'){const inp=b.previousElementSibling,v=inp.value.trim();if(!v)return;
     await saveDept(d,{members:[...d.members,...v.split(/[,，\n]+/).map(x=>x.trim()).filter(Boolean).map(n=>({id:rid(),name:n}))]});
     document.querySelector(`[data-addin="${d.id}"]`)?.focus()}
@@ -399,9 +421,11 @@ $('sList').onchange=e=>{const t=e.target,d=depts.find(x=>x.id===t.dataset.d),v=t
   if(t.dataset.f==='dn')saveDept(d,{name:v});
   if(t.dataset.f==='mn')saveDept(d,{members:d.members.map(m=>m.id===t.dataset.m?{...m,name:v}:m)})};
 function renderDepts(){
+  renderNewDays();
   const out=m=>m.active===false;
   $('sList').innerHTML=depts.length?depts.map(d=>`<div class="card dept">
     <div class="dh"><input type="text" data-d="${esc(d.id)}" data-f="dn" value="${esc(d.name)}" aria-label="부서 이름"><span style="color:var(--mute);font-size:14px;white-space:nowrap">재적 ${d.members.filter(m=>!out(m)).length}명</span><button class="btn del" data-d="${esc(d.id)}" data-act="deld">부서 삭제</button></div>
+    <div class="svbox" style="padding:10px 14px;border-top:1px solid var(--line)"><span class="lbl2">출석 요일${sdays(d)?'':' <em style="font-style:normal;color:var(--red)">(안 정함 · 매일)</em>'}</span><div class="svs">${svcChips(d.days||[],`data-d="${esc(d.id)}" data-act="svc"`)}</div></div>
     ${d.members.filter(m=>!out(m)).map((m,i)=>`<div class="mrow"><span class="no">${i+1}</span><input type="text" data-d="${esc(d.id)}" data-m="${esc(m.id)}" data-f="mn" value="${esc(m.name)}" aria-label="이름"><button class="btn mv" data-d="${esc(d.id)}" data-m="${esc(m.id)}" data-act="up" aria-label="위로"${i?'':' disabled'}>↑</button><button class="btn del" data-d="${esc(d.id)}" data-m="${esc(m.id)}" data-act="delm">빼기</button></div>`).join('')}
     ${d.members.filter(out).map(m=>`<div class="mrow"><span class="out" style="flex:1">${esc(m.name)} (뺀 인원)</span><button class="btn" data-d="${esc(d.id)}" data-m="${esc(m.id)}" data-act="back">되돌리기</button></div>`).join('')}
     <div class="add"><input type="text" data-addin="${esc(d.id)}" placeholder="이름 추가 (쉼표로 여러 명: 박노정, 송순남)"><button class="btn pri" data-d="${esc(d.id)}" data-act="addm">추가</button></div>
