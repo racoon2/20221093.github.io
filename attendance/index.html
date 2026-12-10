@@ -148,7 +148,8 @@ if(v>0)fetch('app-version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json
 .bulk{padding:10px 14px 14px;border-top:1px solid var(--line)}.bulk summary{cursor:pointer;font-weight:700;color:var(--navy);min-height:36px;display:flex;align-items:center}
 .bulk textarea{display:block;width:100%;min-height:110px;border:1px solid var(--line);border-radius:14px;padding:10px 12px;font:inherit;font-size:16px;background:var(--bg);color:var(--ink)}
 .ng,.nr,.nn{border:0;cursor:pointer;font-family:inherit}.nn{border-radius:99px;padding:6px 14px;font-size:16px;font-weight:700;background:var(--soft);color:var(--ink)}
-.pn{margin-top:12px}.pi{display:flex;gap:10px;align-items:flex-start;padding:10px 14px;border-top:1px solid var(--line)}
+.pn{margin-top:12px}.nall{border-radius:99px;font-weight:700;background:var(--navy);color:#fff}.pa{padding:10px 14px 14px;border-top:1px solid var(--line)}
+.pa textarea{display:block;width:100%;min-height:64px;border:1px solid var(--line);border-radius:14px;padding:10px 12px;font:inherit;font-size:16px;background:var(--bg);color:var(--ink)}.pi{display:flex;gap:10px;align-items:flex-start;padding:10px 14px;border-top:1px solid var(--line)}
 .pnm{flex:none;font-size:14px!important;padding:4px 10px!important;cursor:default}.pb{flex:1;display:flex;flex-direction:column;gap:2px}
 .pb b{font-size:13px}.pb .pm{color:var(--navy)}.pb .ps{color:var(--amber)}.pb span{font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}.pb small{font-size:12px;color:var(--mute)}
 .gl{font-size:13px;font-weight:700;color:var(--navy);margin-top:4px}
@@ -370,6 +371,11 @@ $('lTable').onclick=async e=>{
   const t=e.target.closest('[data-act]');if(!t)return;e.preventDefault();
   const a=t.dataset.act;
   if(a==='pick'){const d=depts.find(x=>x.id===t.dataset.d),m=d&&d.members.find(x=>x.id===t.dataset.m);if(m)openSheet(d,t.dataset.date,m);return}
+  if(a==='amemo'){const v=$('memoIn').value.trim().slice(0,1000);if(!v){$('memoMsg').textContent='내용을 적어 주세요';return}t.disabled=true;$('memoMsg').textContent='저장 중…';
+    const id=rid()+Date.now().toString(36);
+    try{await setDoc(doc(db,'att_records',recId(t.dataset.d,t.dataset.date)),{dept:t.dataset.d,date:t.dataset.date,month:t.dataset.date.slice(0,7),pnotes:{[id]:{m:'_all',type:'memo',text:v,by:user.uid,byName:user.displayName||'',ts:new Date().toISOString()}},updatedBy:user.uid,updatedAt:serverTimestamp()},{merge:true});st('저장됨');renderLog()}
+    catch(err){console.error(err);$('memoMsg').textContent=errMsg(err,'메모 저장');t.disabled=false}return}
+  if(a==='pdel'&&t.dataset.id==='_legacy'){if(!arm(t,'p_legacy','한 번 더','삭제'))return;try{await setDoc(doc(db,'att_records',recId(t.dataset.d,t.dataset.date)),{memo:deleteField(),dept:t.dataset.d,date:t.dataset.date,month:t.dataset.date.slice(0,7)},{merge:true});st('삭제됨')}catch(err){st(errMsg(err,'삭제'))}renderLog();return}
   if(a==='pdel'){if(!arm(t,'p'+t.dataset.id,'한 번 더','삭제'))return;try{await setDoc(doc(db,'att_records',recId(t.dataset.d,t.dataset.date)),{pnotes:{[t.dataset.id]:deleteField()},dept:t.dataset.d,date:t.dataset.date,month:t.dataset.date.slice(0,7)},{merge:true});st('삭제됨')}catch(err){st(errMsg(err,'삭제'))}renderLog();return}
   if(a==='memo'){const v=$('memoIn').value.trim().slice(0,1000);t.disabled=true;$('memoMsg').textContent='저장 중…';
     try{await setDoc(doc(db,'att_records',recId(t.dataset.d,t.dataset.date)),{dept:t.dataset.d,date:t.dataset.date,month:t.dataset.date.slice(0,7),memo:v||deleteField(),updatedBy:user.uid,updatedAt:serverTimestamp()},{merge:true});$('memoMsg').textContent='저장됐어요';st('저장됨')}
@@ -394,10 +400,7 @@ function detailHtml(d,date,r){
   ${has?`<div class="card grp"><div class="gh cg big">참석 ${on.length}명</div><div class="ngrid">${on.map(m=>`<button class="ng" data-act="pick" data-m="${esc(m.id)}" data-d="${esc(d.id)}" data-date="${esc(date)}">${esc(m.name)}${gtag(d,m,sg)}</button>`).join('')||'<span class="cn">없음</span>'}</div></div>
   <div class="card grp"><div class="gh cr big">미참석 ${off.length}명</div><div class="ngrid">${off.map(m=>`<button class="nr" data-act="pick" data-m="${esc(m.id)}" data-d="${esc(d.id)}" data-date="${esc(date)}">${esc(m.name)}${gtag(d,m,sg)}</button>`).join('')||'<span class="cn">없음</span>'}</div></div>`
   :`<div class="card"><div class="empty" style="padding-bottom:8px">이날은 아직 출석 체크를 안 했어요.</div><div class="ngrid">${sortM(d,d.members.filter(m=>m.active!==false&&genOk(d,m,ui.lgen||''))).map(m=>`<button class="nn" data-act="pick" data-m="${esc(m.id)}" data-d="${esc(d.id)}" data-date="${esc(date)}">${esc(m.name)}${gtag(d,m,sg)}</button>`).join('')}</div></div>`}
-  <p class="note" style="margin-top:-2px">이름을 누르면 그 사람 개별 메모나 일정 알림을 남길 수 있어요.</p>
-  <div class="card memo"><div class="gh" style="font-weight:800">메모</div>
-    <textarea id="memoIn" maxlength="1000" rows="3" placeholder="이날 있었던 일, 결석 사유, 심방 필요 등">${esc((r&&r.memo)||'')}</textarea>
-    <div class="mbar"><span id="memoMsg" class="cn"></span><button class="btn pri" data-act="memo" data-d="${esc(d.id)}" data-date="${esc(date)}">메모 저장</button></div></div>
+  <p class="note" style="margin-top:-2px">이름을 누르면 그 사람 개별 메모나 일정 알림을 남길 수 있어요. 모든 메모는 아래 메모 칸에 모여요.</p>
   ${pnoteList(d,r,date)}
   <div class="bar" style="margin-top:12px"><button class="btn" data-act="edit" data-d="${esc(d.id)}" data-date="${esc(date)}">이날 출석 체크·수정하기</button></div>`;
 }
@@ -408,11 +411,15 @@ const gcal=(name,p)=>{if(!p.when)return '';const[dd,tt='19:00']=p.when.split('T'
   const e=new Date(parse(dd).getTime());const[h,mi]=tt.split(':').map(Number);e.setHours(h+1,mi);const en=ymd(e).replace(/-/g,'')+'T'+pad(e.getHours())+pad(e.getMinutes())+'00';
   return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(name+' '+(p.text||'일정'))+'&dates='+st_+'/'+en+'&ctz=Asia/Seoul&details='+encodeURIComponent('출석부에서 만든 일정')};
 function pnoteList(d,r,date){
-  const ps=pnotesOf(r);if(!ps.length)return '';
-  return `<div class="card pn"><div class="gh" style="font-weight:800">개별 메모·일정 ${ps.length}개</div>${ps.map(p=>{const m=d.members.find(x=>x.id===p.m)||{name:'(지운 인원)'};const st_=isOn(r,p.m)?'ng':(r&&r.marks&&r.marks[p.m]===false)?'nr':'nn';
+  const ps=pnotesOf(r);if(r&&r.memo)ps.unshift({id:'_legacy',m:'_all',type:'memo',text:r.memo,byName:'',ts:''});
+  return `<div class="card pn"><div class="gh" style="font-weight:800">메모${ps.length?' '+ps.length+'개':''}</div>
+  ${ps.length?'':'<p class="cn" style="margin:2px 14px 10px">아직 메모가 없어요. 이름을 누르면 개별 메모, 아래 칸에는 부서 전체 메모를 남길 수 있어요.</p>'}
+  ${ps.map(p=>{const all=p.m==='_all';const m=all?{name:'전체'}:(d.members.find(x=>x.id===p.m)||{name:'(지운 인원)'});const st_=all?'nall':isOn(r,p.m)?'ng':(r&&r.marks&&r.marks[p.m]===false)?'nr':'nn';
     const mine=p.by===user.uid||isAdmin();const link=p.type==='sched'?gcal(m.name,p):'';
     return `<div class="pi"><span class="${st_} pnm">${esc(m.name)}</span><div class="pb"><b class="${p.type==='sched'?'ps':'pm'}">${p.type==='sched'?'일정 '+esc(whenTxt(p.when)):'메모'}</b><span>${esc(p.text||'')}</span><small>${esc(p.byName||'')} · ${p.ts?esc(md(p.ts.slice(0,10))):''}</small>
-      ${link?`<a class="gl" href="${link}" target="_blank" rel="noopener">구글 캘린더에 알림 추가</a>`:''}</div>${mine?`<button class="pdel" data-act="pdel" data-id="${esc(p.id)}" data-d="${esc(d.id)}" data-date="${esc(date)}" aria-label="삭제">삭제</button>`:''}</div>`}).join('')}</div>`;
+      ${link?`<a class="gl" href="${link}" target="_blank" rel="noopener">구글 캘린더에 알림 추가</a>`:''}</div>${mine?`<button class="pdel" data-act="pdel" data-id="${esc(p.id)}" data-d="${esc(d.id)}" data-date="${esc(date)}" aria-label="삭제">삭제</button>`:''}</div>`}).join('')}
+  <div class="pa"><textarea id="memoIn" maxlength="1000" rows="2" placeholder="부서 전체 메모 (이날 있었던 일, 공지 등)"></textarea>
+  <div class="mbar" style="padding:8px 0 0"><span id="memoMsg" class="cn"></span><button class="btn pri" data-act="amemo" data-d="${esc(d.id)}" data-date="${esc(date)}">전체 메모 추가</button></div></div></div>`;
 }
 function openSheet(d,date,m){
   const el=$('sheet');ui.sheet={d:d.id,date,m:m.id,type:'memo'};
@@ -458,7 +465,7 @@ async function renderLog(){
         const rs=await Promise.all(depts.map(d=>dayRec(d,ui.ldate)));
         html=depts.map((d,i)=>{const {on,off,has}=split(d,rs[i]);
           const sv=isSvc(d,ui.ldate);
-          return `<button class="drow" data-act="dept" data-d="${esc(d.id)}"><b>${esc(d.name)}${svcName(d,ui.ldate)?`<small class="svn">${svcName(d,ui.ldate)}</small>`:''}</b><span class="dc">${rs[i]&&rs[i].memo?'<span class="mtag">메모</span>':''}${has?cnt(on.length,off.length):`<span class="cn">${sv?'체크 안 함':'예배 없는 날'}</span>`}</span><span class="chev">›</span></button>`}).join('');
+          return `<button class="drow" data-act="dept" data-d="${esc(d.id)}"><b>${esc(d.name)}${svcName(d,ui.ldate)?`<small class="svn">${svcName(d,ui.ldate)}</small>`:''}</b><span class="dc">${rs[i]&&(rs[i].memo||pnotesOf(rs[i]).length)?'<span class="mtag">메모</span>':''}${has?cnt(on.length,off.length):`<span class="cn">${sv?'체크 안 함':'예배 없는 날'}</span>`}</span><span class="chev">›</span></button>`}).join('');
         html=`<div class="card">${html}</div>`;
       }
     }else{
@@ -476,7 +483,7 @@ async function renderLog(){
                    :`<span class="cc${sdays(sel)?' off':''}${k===today?' td':''}"><i class="${dow===6?'su':''}">${dd}</i></span>`}
         html=`<div class="dt-h"><button class="btn" data-act="back">‹ 뒤로</button><div class="dt-t"><b>${esc(sel.name)}</b><span>${y}년 ${mm}월</span></div></div>${genChips(sel,ui.lgen||'','data-act="gen"')}
         <div class="card cal"><div class="cw">${'월화수목금토일'.split('').map((w,i)=>`<span${i===6?' class="su"':''}>${w}</span>`).join('')}</div><div class="cg7">${cells}</div></div>
-        ${(()=>{const it=[];Object.values(by).forEach(r=>{if(r.memo)it.push({date:r.date,ts:'',who:'',txt:r.memo});pnotesOf(r).forEach(p=>{const m=sel.members.find(x=>x.id===p.m);if(m&&!genOk(sel,m,ui.lgen||''))return;it.push({date:r.date,ts:p.ts||'',who:m?m.name:'(지운 인원)',kind:p.type==='sched'?'일정 '+whenTxt(p.when):'메모',txt:p.text||''})})});
+        ${(()=>{const it=[];Object.values(by).forEach(r=>{if(r.memo)it.push({date:r.date,ts:'',who:'전체',kind:'메모',txt:r.memo});pnotesOf(r).forEach(p=>{const all=p.m==='_all';const m=sel.members.find(x=>x.id===p.m);if(m&&!genOk(sel,m,ui.lgen||''))return;it.push({date:r.date,ts:p.ts||'',who:all?'전체':m?m.name:'(지운 인원)',kind:p.type==='sched'?'일정 '+whenTxt(p.when):'메모',txt:p.text||''})})});
           it.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.ts<b.ts?-1:1));
           return it.length?`<div class="card mlist"><div class="gh" style="font-weight:800">이달 메모 ${it.length}개</div>${it.map(x=>`<button class="mi" data-act="day" data-date="${esc(x.date)}"><b>${md(x.date).replace('(',' (')}${x.who?` · <span class="mw">${esc(x.who)}</span> ${esc(x.kind)}`:''}</b><span>${esc(x.txt)}</span></button>`).join('')}</div>`:''})()}
         <p class="note"><span style="color:var(--g)">초록</span> 참석 · <span style="color:var(--red)">빨강</span> 미참석 인원이에요. 오른쪽 위 점은 메모가 있는 날이에요. 점선 칸은 아직 체크 안 한 예배일이고, 흐린 날은 예배가 없는 날이에요. 날짜를 누르면 이름이 보여요.</p>`;
