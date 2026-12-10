@@ -106,29 +106,31 @@ if(v>0)fetch('app-version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json
 </section>
 
 <style>
-.scroll{overflow-x:auto}
-table{border-collapse:collapse;width:100%;font-size:14px}
-th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
-th{font-weight:600;color:var(--mute);font-size:13px}
-td.n,th.n{text-align:left;position:sticky;left:0;background:var(--paper);font-weight:600;padding-left:14px}
-td.r{text-align:right;font-variant-numeric:tabular-nums;padding-right:14px}
-.mk{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;font-weight:800;font-size:13px}
-.mk.P{border:2px solid var(--ok);color:var(--ok)}.mk.L{border:2px solid var(--amber);color:var(--amber)}.mk.A{border:2px solid var(--red);color:var(--red)}
-tfoot td{color:var(--mute);font-size:13px}
-.out{color:var(--mute);font-weight:400}
-.lday{margin:18px 2px 8px;font-weight:800;font-size:16px}.lday:first-child{margin-top:0}.lday a{color:inherit;text-decoration:none}
-.lrow{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:8px}
-.lh{display:flex;align-items:baseline;gap:8px}.lh b{flex:1;font-size:16px}.lh span{color:var(--mute);font-size:14px;white-space:nowrap}
-.lnames{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.nm-on{background:light-dark(#e6f0fd,#17304f);color:light-dark(#0c447c,#b5d4f4);border-radius:99px;padding:4px 12px;font-size:15px;font-weight:600}
-.lmiss{margin-top:8px;font-size:13px;color:var(--mute)}
+:root{--g:light-dark(#12805c,#5dcaa5)}
+.cg,.cr{font-weight:700;font-size:15px;white-space:nowrap}.cg{color:var(--g)}.cr{color:var(--red)}
+.cg.big,.cr.big{font-size:20px}
+.cn{color:var(--mute);font-size:14px}
+.drow{display:grid;grid-template-columns:minmax(0,1fr) auto 16px;gap:10px;align-items:center;width:100%;border:0;border-top:1px solid var(--line);background:transparent;padding:14px;text-align:left;min-height:56px}
+.drow:first-child{border-top:0}.drow b{font-size:17px}.dc{display:flex;gap:12px}.chev{color:var(--mute);font-size:20px}
+.dt-h{display:flex;gap:10px;align-items:center;margin-bottom:12px}.dt-t{display:flex;flex-direction:column}.dt-t b{font-size:18px}.dt-t span{color:var(--mute);font-size:14px}
+.dt-c{display:flex;gap:18px;margin:0 2px 12px}
+.ngrid{display:flex;flex-wrap:wrap;gap:8px;padding:14px}
+.ng,.nr{border-radius:99px;padding:6px 14px;font-size:16px;font-weight:700}
+.ng{background:light-dark(#e1f5ee,#0d3b2e);color:var(--g)}
+.nr{background:light-dark(#fcebeb,#3d1717);color:light-dark(#b3261e,#f09595)}
+.cal{padding:10px}
+.cw,.cg7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.cw span{font-size:12px;color:var(--mute);padding:4px 0}.su{color:var(--red)!important}
+.cc{min-height:58px;border:0;border-radius:10px;background:transparent;display:flex;flex-direction:column;align-items:center;padding:4px 0;gap:1px;font-size:13px}
+.cc i{font-style:normal;color:var(--mute)}.cc.em{visibility:hidden}
+.cc.has{background:var(--soft)}.cc.has i{color:var(--ink);font-weight:700}
+.cc.td{outline:2px solid var(--ok);outline-offset:-2px}
+.cc em{font-style:normal;font-weight:800;font-size:13px;line-height:1.2}.cc em.g{color:var(--g)}.cc em.r{color:var(--red)}
 </style>
 <section id="v-log" hidden>
-  <div class="bar"><select id="lDept" aria-label="부서" style="flex:1 1 140px"></select><span class="sub" style="margin:0"><button class="chip" data-v="week" aria-pressed="true">주별</button><button class="chip" data-v="month" aria-pressed="false">월별</button></span></div>
+  <div class="sub" style="margin-bottom:12px"><button class="chip" data-v="day" aria-pressed="true">당일</button><button class="chip" data-v="month" aria-pressed="false">월별</button></div>
   <div class="wk"><button class="btn" id="pPrev" aria-label="이전">‹</button><div class="wl"><b id="pLabel"></b></div><button class="btn" id="pNext" aria-label="다음">›</button></div>
-  <div class="stats" id="lStats"></div>
   <div id="lTable"></div>
-  <p class="note" id="lNote"></p>
 </section>
 
 <style>
@@ -257,7 +259,7 @@ const DOW='일월화수목금토';
 const md=s=>{const d=parse(s);return `${d.getMonth()+1}/${d.getDate()}(${DOW[d.getDay()]})`};
 const live=d=>d.members.filter(m=>m.active!==false);
 const isOn=(r,mid)=>(r&&r.marks&&r.marks[mid])===true;
-ui.date=today;ui.view=ui.view||'week';ui.week=monday(today);
+ui.date=today;ui.week=monday(today);
 
 /* ── 출석 체크 (매일) ── */
 function watch(){
@@ -297,45 +299,77 @@ function renderCheck(){
   $('cList').innerHTML=list.map((m,i)=>{const on=marks[m.id]===true;return `<button class="prow" data-m="${esc(m.id)}" aria-pressed="${on}"><span class="no">${i+1}</span><span class="nm">${esc(m.name)}</span><span class="ck">${on?'○':''}</span></button>`}).join('');
 }
 
-/* ── 출석 기록 (주별·월별) ── */
-$('lDept').onchange=e=>{ui.logDept=e.target.value;render()};
-document.querySelector('#v-log .sub').onclick=e=>{const b=e.target.closest('[data-v]');if(b){ui.view=b.dataset.v;render()}};
-const step=n=>{if(ui.view==='week')ui.week=addDays(ui.week,7*n);else{let[y,m]=ui.month.split('-').map(Number);m+=n;if(m<1){m=12;y--}if(m>12){m=1;y++}ui.month=y+'-'+pad(m)}render()};
+/* ── 출석 기록 (당일·월별) ── */
+ui.view='day';ui.ldate=today;ui.lsel='';ui.lday='';
+document.querySelector('#v-log .sub').onclick=e=>{const b=e.target.closest('[data-v]');if(b){ui.view=b.dataset.v;ui.lsel='';ui.lday='';render()}};
+const step=n=>{
+  if(ui.view==='day')ui.ldate=addDays(ui.ldate,n);
+  else{let[y,m]=ui.month.split('-').map(Number);m+=n;if(m<1){m=12;y--}if(m>12){m=1;y++}ui.month=y+'-'+pad(m);ui.lday=''}
+  render()};
 $('pPrev').onclick=()=>step(-1);$('pNext').onclick=()=>step(1);
-$('lTable').onclick=e=>{const a=e.target.closest('[data-go]');if(a){e.preventDefault();if(a.dataset.d)ui.dept=a.dataset.d;ui.date=a.dataset.go;ui.tab='check';saveUi();render();scrollTo(0,0)}};
+$('lTable').onclick=e=>{
+  const t=e.target.closest('[data-act]');if(!t)return;e.preventDefault();
+  const a=t.dataset.act;
+  if(a==='dept'){ui.lsel=t.dataset.d;ui.lday=''}
+  if(a==='day'){ui.lday=t.dataset.date}
+  if(a==='back'){if(ui.view==='month'&&ui.lday)ui.lday='';else ui.lsel=''}
+  if(a==='edit'){ui.dept=t.dataset.d;ui.date=t.dataset.date;ui.tab='check';saveUi()}
+  render();scrollTo(0,0)};
+
+const split=(d,r)=>{const live_=d.members.filter(m=>m.active!==false);const on=d.members.filter(m=>isOn(r,m.id));const off=live_.filter(m=>!isOn(r,m.id));return {on,off,has:!!(r&&r.marks&&Object.values(r.marks).some(v=>v===true))}};
+const cnt=(p,o,big)=>`<span class="cg${big?' big':''}">참석 ${p}</span><span class="cr${big?' big':''}">미참석 ${o}</span>`;
+async function dayRec(d,date){try{const s=await getDoc(doc(db,'att_records',recId(d.id,date)));return s.exists()?s.data():null}catch(e){console.error(e);return null}}
+async function monthRecs(d,mo){const s=await getDocs(query(collection(db,'att_records'),where('dept','==',d.id),where('month','==',mo)));const by={};s.docs.forEach(x=>{const r=x.data();if(r.date)by[r.date]=r});return by}
+
+function detailHtml(d,date,r){
+  const {on,off,has}=split(d,r);
+  return `<div class="dt-h"><button class="btn" data-act="back">‹ 뒤로</button><div class="dt-t"><b>${esc(d.name)}</b><span>${md(date).replace('(',' (')}${date===today?' · 오늘':''}</span></div></div>
+  ${has?`<div class="dt-c">${cnt(on.length,off.length,true)}</div>
+  <div class="card"><div class="ngrid">${on.map(m=>`<span class="ng">${esc(m.name)}</span>`).join('')}${off.map(m=>`<span class="nr">${esc(m.name)}</span>`).join('')}</div></div>`
+  :`<div class="card"><div class="empty">이날은 아직 출석 체크를 안 했어요.</div></div>`}
+  <div class="bar" style="margin-top:12px"><button class="btn" data-act="edit" data-d="${esc(d.id)}" data-date="${esc(date)}">이날 출석 체크·수정하기</button></div>`;
+}
 
 async function renderLog(){
   document.querySelectorAll('#v-log .sub [data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===ui.view));
-  if(ui.logDept===undefined)ui.logDept='';
-  $('lDept').innerHTML=`<option value="">전체 부서</option>`+depts.map(d=>`<option value="${esc(d.id)}"${d.id===ui.logDept?' selected':''}>${esc(d.name)}</option>`).join('');
-  const wk=ui.view==='week';
-  let days,label;
-  if(wk){days=[...Array(7)].map((_,i)=>addDays(ui.week,i));label=md(days[0])+' ~ '+md(days[6])}
-  else{const[y,m]=ui.month.split('-').map(Number);const n=new Date(y,m,0).getDate();days=[...Array(n)].map((_,i)=>ui.month+'-'+pad(i+1));label=`${y}년 ${m}월`}
-  $('pLabel').textContent=label;
-  $('lNote').textContent='최근 날짜부터 보여 줘요. 날짜를 누르면 그날 체크 화면으로 가서 고칠 수 있어요.';
-  const ds=ui.logDept?depts.filter(d=>d.id===ui.logDept):depts;
-  if(!ds.length){$('lStats').innerHTML='';$('lTable').innerHTML='<div class="empty">볼 수 있는 부서가 없어요.</div>';return}
-  const want=[ui.logDept,ui.view,label].join('|');renderLog.want=want;
+  const day=ui.view==='day';
+  const [y,mm]=ui.month.split('-').map(Number);
+  $('pLabel').textContent=day?md(ui.ldate).replace('(',' (')+(ui.ldate===today?' · 오늘':''):`${y}년 ${mm}월`;
+  if(!depts.length){$('lTable').innerHTML='<div class="card"><div class="empty">볼 수 있는 부서가 없어요.</div></div>';return}
+  const want=[ui.view,ui.ldate,ui.month,ui.lsel,ui.lday].join('|');renderLog.want=want;
   $('lTable').innerHTML='<div class="empty">불러오는 중…</div>';
-  const months=[...new Set([days[0].slice(0,7),days[days.length-1].slice(0,7)])];
-  const inRange=new Set(days);const recs=[];
-  try{await Promise.all(ds.flatMap(d=>months.map(async mo=>{const s=await getDocs(query(collection(db,'att_records'),where('dept','==',d.id),where('month','==',mo)));s.docs.forEach(x=>{const r=x.data();if(r.date&&inRange.has(r.date))recs.push({...r,d})})})))}
-  catch(e){console.error(e);if(renderLog.want===want)$('lTable').innerHTML='<div class="empty">기록을 불러오지 못했어요.</div>';return}
-  if(renderLog.want!==want)return;
-  const items=recs.map(r=>{const mem=r.d.members;const came=mem.filter(m=>isOn(r,m.id));const miss=mem.filter(m=>m.active!==false&&!isOn(r,m.id));return {r,came,miss}}).filter(x=>x.came.length);
-  items.sort((a,b)=>a.r.date<b.r.date?1:a.r.date>b.r.date?-1:(a.r.d.order||0)-(b.r.d.order||0));
-  const total=items.reduce((s,x)=>s+x.came.length,0),dates=new Set(items.map(x=>x.r.date)).size;
-  $('lStats').innerHTML=`<span>출석한 날<b>${dates}</b></span><span>연인원<b>${total}</b></span>${dates?`<span>하루 평균<b>${(total/dates).toFixed(1)}</b></span>`:''}`;
-  if(!items.length){$('lTable').innerHTML=`<div class="empty">${esc(label)} 동안 출석 기록이 없어요.</div>`;return}
-  let html='',last='';
-  for(const {r,came,miss} of items){
-    if(r.date!==last){last=r.date;html+=`<div class="lday"><a href="#" data-go="${esc(r.date)}">${md(r.date).replace('(',' (')}${r.date===today?' · 오늘':''}</a></div>`}
-    html+=`<div class="lrow"><div class="lh"><b><a href="#" data-go="${esc(r.date)}" data-d="${esc(r.d.id)}" style="color:inherit;text-decoration:none">${esc(r.d.name)}</a></b><span>출석 ${came.length} / ${came.length+miss.length}명</span></div>
-      <div class="lnames">${came.map(m=>`<span class="nm-on">${esc(m.name)}</span>`).join('')}</div>
-      ${miss.length?`<div class="lmiss">안 온 사람: ${miss.map(m=>esc(m.name)).join(', ')}</div>`:''}</div>`;
-  }
-  $('lTable').innerHTML=html;
+  const sel=depts.find(d=>d.id===ui.lsel);
+  let html='';
+  try{
+    if(day){
+      if(sel)html=detailHtml(sel,ui.ldate,await dayRec(sel,ui.ldate));
+      else{
+        const rs=await Promise.all(depts.map(d=>dayRec(d,ui.ldate)));
+        html=depts.map((d,i)=>{const {on,off,has}=split(d,rs[i]);
+          return `<button class="drow" data-act="dept" data-d="${esc(d.id)}"><b>${esc(d.name)}</b><span class="dc">${has?cnt(on.length,off.length):'<span class="cn">체크 안 함</span>'}</span><span class="chev">›</span></button>`}).join('');
+        html=`<div class="card">${html}</div>`;
+      }
+    }else{
+      if(sel&&ui.lday){html=detailHtml(sel,ui.lday,(await monthRecs(sel,ui.month))[ui.lday]||null)}
+      else if(sel){
+        const by=await monthRecs(sel,ui.month);
+        const first=new Date(y,mm-1,1),n=new Date(y,mm,0).getDate(),lead=(first.getDay()+6)%7;
+        let cells='';for(let i=0;i<lead;i++)cells+='<span class="cc em"></span>';
+        for(let dd=1;dd<=n;dd++){const k=ui.month+'-'+pad(dd);const {on,off,has}=split(sel,by[k]);const dow=(lead+dd-1)%7;
+          cells+=has?`<button class="cc has${k===today?' td':''}" data-act="day" data-date="${k}"><i class="${dow===6?'su':''}">${dd}</i><em class="g">${on.length}</em><em class="r">${off.length}</em></button>`
+                   :`<span class="cc${k===today?' td':''}"><i class="${dow===6?'su':''}">${dd}</i></span>`}
+        html=`<div class="dt-h"><button class="btn" data-act="back">‹ 뒤로</button><div class="dt-t"><b>${esc(sel.name)}</b><span>${y}년 ${mm}월</span></div></div>
+        <div class="card cal"><div class="cw">${'월화수목금토일'.split('').map((w,i)=>`<span${i===6?' class="su"':''}>${w}</span>`).join('')}</div><div class="cg7">${cells}</div></div>
+        <p class="note"><span style="color:var(--g)">초록</span> 참석 · <span style="color:var(--red)">빨강</span> 미참석 인원이에요. 숫자가 있는 날을 누르면 이름이 보여요.</p>`;
+      }else{
+        const all=await Promise.all(depts.map(d=>monthRecs(d,ui.month)));
+        html=`<div class="card">${depts.map((d,i)=>{const days=Object.values(all[i]).filter(r=>split(d,r).has).length;
+          return `<button class="drow" data-act="dept" data-d="${esc(d.id)}"><b>${esc(d.name)}</b><span class="dc"><span class="cn">${days?`${days}일 체크함`:'기록 없음'}</span></span><span class="chev">›</span></button>`}).join('')}</div>
+          <p class="note">부서를 누르면 달력으로 보여요.</p>`;
+      }
+    }
+  }catch(e){console.error(e);html='<div class="card"><div class="empty">기록을 불러오지 못했어요.</div></div>'}
+  if(renderLog.want===want)$('lTable').innerHTML=html;
 }
 
 /* ── 관리: 부서·인원 ── */
