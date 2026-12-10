@@ -153,6 +153,8 @@ if(v>0)fetch('app-version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json
 .pnm{flex:none;font-size:14px!important;padding:4px 10px!important;cursor:default}.pb{flex:1;display:flex;flex-direction:column;gap:2px}
 .pb b{font-size:13px}.pb .pm{color:var(--navy)}.pb .ps{color:var(--amber)}.pb span{font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}.pb small{font-size:12px;color:var(--mute)}
 .gl{font-size:13px;font-weight:700;color:var(--navy);margin-top:4px}
+.pact{display:flex;flex-direction:column;align-items:flex-end}.pedit{border:0;background:transparent;color:var(--navy);font-size:13px;font-weight:700;padding:6px;min-height:36px}
+.eX{display:block;width:100%;min-height:72px;border:1px solid var(--line);border-radius:12px;padding:8px 10px;font:inherit;font-size:16px;background:var(--bg);color:var(--ink)}
 .pdel{border:0;background:transparent;color:var(--red);font-size:13px;font-weight:700;padding:6px;min-height:36px}
 .mw{color:var(--ink)}
 #sheet{position:fixed;inset:0;z-index:30}.sh-bg{position:absolute;inset:0;background:rgba(4,44,83,.35)}
@@ -371,6 +373,19 @@ $('lTable').onclick=async e=>{
   const t=e.target.closest('[data-act]');if(!t)return;e.preventDefault();
   const a=t.dataset.act;
   if(a==='pick'){const d=depts.find(x=>x.id===t.dataset.d),m=d&&d.members.find(x=>x.id===t.dataset.m);if(m)openSheet(d,t.dataset.date,m);return}
+  if(a==='pedit'){const pi=t.closest('.pi'),pb=pi.querySelector('.pb'),cur=pb.querySelector('span').textContent,sch=t.dataset.type==='sched';const[wd,wt]=(t.dataset.when||'').split('T');
+    pi.querySelector('.pact').hidden=true;
+    pb.innerHTML=`${sch?`<div class="bar" style="margin:0 0 6px"><input type="date" class="eD" value="${esc(wd||'')}" style="flex:1"><input type="time" class="eT" value="${esc(wt||'19:00')}" style="width:116px"></div>`:''}<textarea class="eX" maxlength="1000" rows="3"></textarea>
+      <div class="mbar" style="padding:6px 0 0"><span class="cn eM"></span><button class="btn" data-act="pcancel">취소</button><button class="btn pri" data-act="psave" data-id="${esc(t.dataset.id)}" data-d="${esc(t.dataset.d)}" data-date="${esc(t.dataset.date)}" data-type="${esc(t.dataset.type)}">저장</button></div>`;
+    pb.querySelector('.eX').value=cur;pb.querySelector('.eX').focus();return}
+  if(a==='pcancel'){renderLog();return}
+  if(a==='psave'){const pb=t.closest('.pb'),v=pb.querySelector('.eX').value.trim().slice(0,1000),sch=t.dataset.type==='sched';
+    if(!v&&!sch){pb.querySelector('.eM').textContent='내용을 적어 주세요';return}
+    const ref=doc(db,'att_records',recId(t.dataset.d,t.dataset.date)),base={dept:t.dataset.d,date:t.dataset.date,month:t.dataset.date.slice(0,7),updatedBy:user.uid,updatedAt:serverTimestamp()};
+    let patch;if(t.dataset.id==='_legacy')patch={...base,memo:v};
+    else{const n={text:v,editedAt:new Date().toISOString(),editedBy:user.displayName||''};if(sch){const dv=pb.querySelector('.eD').value;if(!dv){pb.querySelector('.eM').textContent='날짜를 골라 주세요';return}n.when=dv+'T'+(pb.querySelector('.eT').value||'19:00')}patch={...base,pnotes:{[t.dataset.id]:n}}}
+    t.disabled=true;pb.querySelector('.eM').textContent='저장 중…';
+    try{await setDoc(ref,patch,{merge:true});st('저장됨');renderLog()}catch(err){console.error(err);pb.querySelector('.eM').textContent=errMsg(err,'수정');t.disabled=false}return}
   if(a==='amemo'){const v=$('memoIn').value.trim().slice(0,1000);if(!v){$('memoMsg').textContent='내용을 적어 주세요';return}t.disabled=true;$('memoMsg').textContent='저장 중…';
     const id=rid()+Date.now().toString(36);
     try{await setDoc(doc(db,'att_records',recId(t.dataset.d,t.dataset.date)),{dept:t.dataset.d,date:t.dataset.date,month:t.dataset.date.slice(0,7),pnotes:{[id]:{m:'_all',type:'memo',text:v,by:user.uid,byName:user.displayName||'',ts:new Date().toISOString()}},updatedBy:user.uid,updatedAt:serverTimestamp()},{merge:true});st('저장됨');renderLog()}
@@ -416,8 +431,8 @@ function pnoteList(d,r,date){
   ${ps.length?'':'<p class="cn" style="margin:2px 14px 10px">아직 메모가 없어요. 이름을 누르면 개별 메모, 아래 칸에는 부서 전체 메모를 남길 수 있어요.</p>'}
   ${ps.map(p=>{const all=p.m==='_all';const m=all?{name:'전체'}:(d.members.find(x=>x.id===p.m)||{name:'(지운 인원)'});const st_=all?'nall':isOn(r,p.m)?'ng':(r&&r.marks&&r.marks[p.m]===false)?'nr':'nn';
     const mine=p.by===user.uid||isAdmin();const link=p.type==='sched'?gcal(m.name,p):'';
-    return `<div class="pi"><span class="${st_} pnm">${esc(m.name)}</span><div class="pb"><b class="${p.type==='sched'?'ps':'pm'}">${p.type==='sched'?'일정 '+esc(whenTxt(p.when)):'메모'}</b><span>${esc(p.text||'')}</span><small>${esc(p.byName||'')} · ${p.ts?esc(md(p.ts.slice(0,10))):''}</small>
-      ${link?`<a class="gl" href="${link}" target="_blank" rel="noopener">구글 캘린더에 알림 추가</a>`:''}</div>${mine?`<button class="pdel" data-act="pdel" data-id="${esc(p.id)}" data-d="${esc(d.id)}" data-date="${esc(date)}" aria-label="삭제">삭제</button>`:''}</div>`}).join('')}
+    return `<div class="pi"><span class="${st_} pnm">${esc(m.name)}</span><div class="pb"><b class="${p.type==='sched'?'ps':'pm'}">${p.type==='sched'?'일정 '+esc(whenTxt(p.when)):'메모'}</b><span>${esc(p.text||'')}</span><small>${esc(p.byName||'')}${p.ts?' · '+esc(md(p.ts.slice(0,10))):''}${p.editedAt?' · 수정됨':''}</small>
+      ${link?`<a class="gl" href="${link}" target="_blank" rel="noopener">구글 캘린더에 알림 추가</a>`:''}</div>${mine?`<div class="pact"><button class="pedit" data-act="pedit" data-id="${esc(p.id)}" data-d="${esc(d.id)}" data-date="${esc(date)}" data-type="${esc(p.type||'memo')}" data-when="${esc(p.when||'')}">수정</button><button class="pdel" data-act="pdel" data-id="${esc(p.id)}" data-d="${esc(d.id)}" data-date="${esc(date)}" aria-label="삭제">삭제</button></div>`:''}</div>`}).join('')}
   <div class="pa"><textarea id="memoIn" maxlength="1000" rows="2" placeholder="부서 전체 메모 (이날 있었던 일, 공지 등)"></textarea>
   <div class="mbar" style="padding:8px 0 0"><span id="memoMsg" class="cn"></span><button class="btn pri" data-act="amemo" data-d="${esc(d.id)}" data-date="${esc(date)}">전체 메모 추가</button></div></div></div>`;
 }
