@@ -1,7 +1,7 @@
 {
-  "versionCode": 2,
-  "versionName": "1.1",
+  "versionCode": 3,
+  "versionName": "1.2",
   "apkUrl": "https://racoon2.github.io/20221093.github.io/attendance/app/attendance.apk",
-  "notes": "일정 알람을 앱이 직접 울려 줘요.",
+  "notes": "일정 알람이 알람 소리로 울려요.",
   "force": false
 }
