@@ -1,0 +1,50 @@
+// ===== 출석부 규칙 (attendance) =====
+// Firebase 콘솔 > Firestore Database > 규칙 에서,
+// 기존 규칙의  match /databases/{database}/documents {  ...  }  블록 "안쪽" 맨 아래에 붙여 넣으세요.
+// 기존 users / posts 규칙은 지우지 마세요.
+
+    function attSignedIn() { return request.auth != null; }
+    function attIsOwner() {
+      return attSignedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'owner';
+    }
+    function attHasMe() {
+      return attSignedIn() && exists(/databases/$(database)/documents/att_users/$(request.auth.uid));
+    }
+    function attMe() { return get(/databases/$(database)/documents/att_users/$(request.auth.uid)).data; }
+    function attIsAdmin() { return attIsOwner() || (attHasMe() && attMe().role == 'admin'); }
+    function attCanDept(d) {
+      return attIsAdmin() || (attHasMe() && attMe().role == 'dept' && d in attMe().depts);
+    }
+
+    // 출석부 담당자 목록 (설교 사이트 회원과 별도)
+    match /att_users/{uid} {
+      allow get: if attSignedIn() && (request.auth.uid == uid || attIsAdmin());
+      allow list: if attIsAdmin();
+      allow create: if attSignedIn() && request.auth.uid == uid
+        && request.resource.data.role == 'pending'
+        && request.resource.data.depts.size() == 0;
+      // 최고 관리자는 모두 변경, 전체 담당은 전체 담당이 아닌 사람만 (전체 담당 지정은 최고 관리자만)
+      allow update: if attIsOwner()
+        || (attIsAdmin() && request.auth.uid != uid
+            && resource.data.role != 'admin'
+            && request.resource.data.role in ['pending', 'dept', 'blocked']);
+      allow delete: if attIsOwner();
+    }
+
+    // 부서와 인원 명단
+    match /att_depts/{d} {
+      allow read: if attCanDept(d);
+      allow write: if attIsAdmin();
+    }
+
+    // 출석 기록: 문서 id = 부서id_YYYY-MM-DD
+    match /att_records/{r} {
+      allow get: if attCanDept(r.split('_')[0]);
+      allow list: if attCanDept(resource.data.dept);
+      allow create, update: if attCanDept(request.resource.data.dept)
+        && r == request.resource.data.dept + '_' + request.resource.data.date;
+      allow delete: if attCanDept(r.split('_')[0]);
+    }
+// ===== 출석부 규칙 끝 =====
