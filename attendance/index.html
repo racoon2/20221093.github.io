@@ -60,6 +60,15 @@ input[type=date],input[type=month],input[type=text],select{background:var(--pape
 .gate h2{font-size:22px;margin:0 0 8px}
 .gate p{color:var(--mute);margin:0 0 18px}
 </style>
+<div id="upd" hidden style="background:#fff4e0;color:#5a3b00;padding:10px max(4vw,16px);font-size:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span id="updMsg" style="flex:1">출석부 앱 새 버전이 나왔어요.</span><a id="updLink" href="#" style="font-weight:700;color:inherit">업데이트 받기</a></div>
+<script>
+{/* 앱(?app=버전)으로 열렸을 때, app-version.json보다 낮으면 업데이트 안내 */
+let v=0;try{const q=new URLSearchParams(location.search).get('app');if(q){v=parseInt(q,10)||0;localStorage.setItem('att-appv',String(v))}else v=parseInt(localStorage.getItem('att-appv')||'0',10)||0}catch(e){}
+if(v>0)fetch('app-version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{
+  if((j.versionCode|0)>v&&/^https:\/\//.test(j.apkUrl||'')){const b=document.getElementById('upd');
+    document.getElementById('updMsg').textContent='출석부 앱 새 버전'+(j.versionName?' '+j.versionName:'')+'이 나왔어요.'+(j.notes?' '+j.notes:'');
+    document.getElementById('updLink').href=j.apkUrl;b.hidden=false}}).catch(()=>{});}
+</script>
 <header>
   <div class="top"><h1>부서별 출석부</h1><span id="st"></span><span class="who" id="who"></span></div>
   <nav role="tablist" id="nav" hidden>
