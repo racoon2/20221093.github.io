@@ -152,6 +152,7 @@ if(v>0)fetch('app-version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json
 .pa textarea{display:block;width:100%;min-height:64px;border:1px solid var(--line);border-radius:14px;padding:10px 12px;font:inherit;font-size:16px;background:var(--bg);color:var(--ink)}.pi{display:flex;gap:10px;align-items:flex-start;padding:10px 14px;border-top:1px solid var(--line)}
 .pnm{flex:none;font-size:14px!important;padding:4px 10px!important;cursor:default}.pb{flex:1;display:flex;flex-direction:column;gap:2px}
 .pb b{font-size:13px}.pb .pm{color:var(--navy)}.pb .ps{color:var(--amber)}.pb span{font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}.pb small{font-size:12px;color:var(--mute)}
+.calbtn{display:flex;align-items:center;justify-content:center;text-decoration:none;width:100%;font-size:17px}
 .gl{font-size:13px;font-weight:700;color:var(--navy);margin-top:4px}
 .pact{display:flex;flex-direction:column;align-items:flex-end}.pedit{border:0;background:transparent;color:var(--navy);font-size:13px;font-weight:700;padding:6px;min-height:36px}
 .eX{display:block;width:100%;min-height:72px;border:1px solid var(--line);border-radius:12px;padding:8px 10px;font:inherit;font-size:16px;background:var(--bg);color:var(--ink)}
@@ -422,6 +423,11 @@ function detailHtml(d,date,r){
 /* 개인 메모·일정 */
 const pnotesOf=r=>Object.entries((r&&r.pnotes)||{}).filter(([,v])=>v&&v.m).map(([id,v])=>({id,...v})).sort((a,b)=>(a.ts||'')<(b.ts||'')?-1:1);
 const whenTxt=w=>{if(!w)return '';const[dd,tt]=w.split('T');return md(dd).replace('(',' (')+(tt?' '+tt:'')};
+const isAndroid=/Android/i.test(navigator.userAgent);
+const calLink=(name,p)=>{if(!p.when)return '';if(!isAndroid)return gcal(name,p);
+  const[dd,tt='19:00']=p.when.split('T');const[h,mi]=tt.split(':').map(Number);const b=parse(dd);b.setHours(h,mi,0,0);const e=b.getTime()+3600000;
+  const q=v=>encodeURIComponent(v).replace(/;/g,'%3B');
+  return `intent:#Intent;action=android.intent.action.INSERT;type=vnd.android.cursor.item/event;S.title=${q(name+' '+(p.text||'일정'))};S.description=${q('출석부에서 만든 일정')};l.beginTime=${b.getTime()};l.endTime=${e};end`};
 const gcal=(name,p)=>{if(!p.when)return '';const[dd,tt='19:00']=p.when.split('T');const st_=(dd+'T'+tt).replace(/[-:]/g,'')+'00';
   const e=new Date(parse(dd).getTime());const[h,mi]=tt.split(':').map(Number);e.setHours(h+1,mi);const en=ymd(e).replace(/-/g,'')+'T'+pad(e.getHours())+pad(e.getMinutes())+'00';
   return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(name+' '+(p.text||'일정'))+'&dates='+st_+'/'+en+'&ctz=Asia/Seoul&details='+encodeURIComponent('출석부에서 만든 일정')};
@@ -430,9 +436,9 @@ function pnoteList(d,r,date){
   return `<div class="card pn"><div class="gh" style="font-weight:800">메모${ps.length?' '+ps.length+'개':''}</div>
   ${ps.length?'':'<p class="cn" style="margin:2px 14px 10px">아직 메모가 없어요. 이름을 누르면 개별 메모, 아래 칸에는 부서 전체 메모를 남길 수 있어요.</p>'}
   ${ps.map(p=>{const all=p.m==='_all';const m=all?{name:'전체'}:(d.members.find(x=>x.id===p.m)||{name:'(지운 인원)'});const st_=all?'nall':isOn(r,p.m)?'ng':(r&&r.marks&&r.marks[p.m]===false)?'nr':'nn';
-    const mine=p.by===user.uid||isAdmin();const link=p.type==='sched'?gcal(m.name,p):'';
+    const mine=p.by===user.uid||isAdmin();const link=p.type==='sched'?calLink(m.name,p):'';
     return `<div class="pi"><span class="${st_} pnm">${esc(m.name)}</span><div class="pb"><b class="${p.type==='sched'?'ps':'pm'}">${p.type==='sched'?'일정 '+esc(whenTxt(p.when)):'메모'}</b><span>${esc(p.text||'')}</span><small>${esc(p.byName||'')}${p.ts?' · '+esc(md(p.ts.slice(0,10))):''}${p.editedAt?' · 수정됨':''}</small>
-      ${link?`<a class="gl" href="${link}" target="_blank" rel="noopener">구글 캘린더에 알림 추가</a>`:''}</div>${mine?`<div class="pact"><button class="pedit" data-act="pedit" data-id="${esc(p.id)}" data-d="${esc(d.id)}" data-date="${esc(date)}" data-type="${esc(p.type||'memo')}" data-when="${esc(p.when||'')}">수정</button><button class="pdel" data-act="pdel" data-id="${esc(p.id)}" data-d="${esc(d.id)}" data-date="${esc(date)}" aria-label="삭제">삭제</button></div>`:''}</div>`}).join('')}
+      ${link?`<a class="gl" href="${esc(link)}"${isAndroid?'':' target="_blank" rel="noopener"'}>캘린더에 알림 추가</a>`:''}</div>${mine?`<div class="pact"><button class="pedit" data-act="pedit" data-id="${esc(p.id)}" data-d="${esc(d.id)}" data-date="${esc(date)}" data-type="${esc(p.type||'memo')}" data-when="${esc(p.when||'')}">수정</button><button class="pdel" data-act="pdel" data-id="${esc(p.id)}" data-d="${esc(d.id)}" data-date="${esc(date)}" aria-label="삭제">삭제</button></div>`:''}</div>`}).join('')}
   <div class="pa"><textarea id="memoIn" maxlength="1000" rows="2" placeholder="부서 전체 메모 (이날 있었던 일, 공지 등)"></textarea>
   <div class="mbar" style="padding:8px 0 0"><span id="memoMsg" class="cn"></span><button class="btn pri" data-act="amemo" data-d="${esc(d.id)}" data-date="${esc(date)}">전체 메모 추가</button></div></div></div>`;
 }
@@ -457,9 +463,12 @@ document.addEventListener('click',async e=>{
     if(S.type==='sched')note.when=$('shDate').value+'T'+($('shTime').value||'19:00');
     t.disabled=true;$('shMsg').textContent='저장 중…';
     try{await setDoc(doc(db,'att_records',recId(S.d,S.date)),{dept:S.d,date:S.date,month:S.date.slice(0,7),pnotes:{[id]:note},updatedBy:user.uid,updatedAt:serverTimestamp()},{merge:true});
-      $('sheet').hidden=true;ui.sheet=null;st('저장됨');
-      if(note.type==='sched'){const d=depts.find(x=>x.id===S.d),m=d&&d.members.find(x=>x.id===S.m);const u=gcal(m?m.name:'',note);if(u){const w=window.open(u,'_blank');if(!w)st('저장됨 · 목록의 "구글 캘린더에 알림 추가"를 눌러 주세요')}}
-      renderLog()}
+      st('저장됨');renderLog();
+      if(note.type==='sched'){const d=depts.find(x=>x.id===S.d),m=d&&d.members.find(x=>x.id===S.m);const u=calLink(m?m.name:'',note);
+        $('sheet').querySelector('.sh').innerHTML=`<div class="sh-h"><b>일정 저장됨</b><span>${esc(whenTxt(note.when))}</span><button class="btn" data-sh="close">닫기</button></div>
+          <p class="note" style="margin:0 0 12px">아래 버튼을 누르면 폰의 캘린더 앱에 일정이 들어가요. 캘린더에서 저장하면 알림이 와요.</p>
+          <a class="btn pri calbtn" href="${esc(u)}"${isAndroid?'':' target="_blank" rel="noopener"'} data-sh="close">캘린더에 알림 추가</a>`}
+      else{$('sheet').hidden=true;ui.sheet=null}}
     catch(err){console.error(err);$('shMsg').textContent=errMsg(err,'저장');t.disabled=false}}
 });
 
