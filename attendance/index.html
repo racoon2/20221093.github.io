@@ -179,6 +179,8 @@ input[type=time]{background:var(--paper);border:1px solid var(--line);border-rad
 .dh input{flex:1;font-weight:800}
 .svbox{margin:0 0 14px}.lbl2{display:block;font-size:13px;font-weight:600;color:var(--mute);margin:0 2px 6px}
 .svs{display:flex;flex-wrap:wrap;gap:6px}.chip.sv{min-height:38px;padding:6px 12px;font-size:14px}.chip.sv small{opacity:.7;margin-left:2px}
+.gbox summary{cursor:pointer;min-height:32px;display:flex;align-items:center;gap:4px;list-style:none;margin:0}.gbox summary::-webkit-details-marker{display:none}
+.gbox summary::after{content:'펼치기';margin-left:auto;font-size:12px;color:var(--navy);font-weight:700}.gbox[open] summary::after{content:'닫기'}
 .mlistbox.scrolly{max-height:330px;overflow-y:auto;overscroll-behavior:contain;border-top:1px solid var(--line);box-shadow:inset 0 -10px 10px -10px light-dark(rgba(4,44,83,.18),rgba(0,0,0,.5))}
 .mlistbox.scrolly .mrow:first-child{border-top:0}
 .mrow{display:flex;gap:8px;align-items:center;padding:8px 14px;border-top:1px solid var(--line)}
@@ -568,15 +570,16 @@ $('sList').onchange=e=>{const t=e.target,d=depts.find(x=>x.id===t.dataset.d),v=t
   if(!v)return;
   if(t.dataset.f==='dn')saveDept(d,{name:v});
   if(t.dataset.f==='mn')saveDept(d,{members:d.members.map(m=>m.id===t.dataset.m?{...m,name:v}:m)})};
+document.addEventListener('toggle',e=>{const el=e.target;if(!el.dataset||!el.dataset.gopen)return;ui.gopen=ui.gopen||new Set();el.open?ui.gopen.add(el.dataset.gopen):ui.gopen.delete(el.dataset.gopen)},true);
 function renderDepts(){
   renderNewDays();
   const out=m=>m.active===false;
   $('sList').innerHTML=depts.length?depts.map(d=>`<div class="card dept">
     <div class="dh"><input type="text" data-d="${esc(d.id)}" data-f="dn" value="${esc(d.name)}" aria-label="부서 이름"><span style="color:var(--mute);font-size:14px;white-space:nowrap">재적 ${d.members.filter(m=>!out(m)).length}명</span><button class="btn del" data-d="${esc(d.id)}" data-act="deld">부서 삭제</button></div>
     <div class="svbox" style="padding:10px 14px;border-top:1px solid var(--line)"><span class="lbl2">출석 요일${sdays(d)?'':' <em style="font-style:normal;color:var(--red)">(안 정함 · 매일)</em>'}</span><div class="svs">${svcChips(d.days||[],`data-d="${esc(d.id)}" data-act="svc"`)}</div></div>
-    <div class="svbox" style="padding:10px 14px;border-top:1px solid var(--line);margin:0"><span class="lbl2">기수 <em style="font-style:normal;font-weight:400">(안 쓰면 비워 두세요)</em></span>
+    <details class="svbox gbox" style="padding:10px 14px;border-top:1px solid var(--line);margin:0" data-gopen="${esc(d.id)}"${(ui.gopen||new Set()).has(d.id)?' open':''}><summary class="lbl2">기수 ${gensOf(d).length?`${gensOf(d).length}개 <em style="font-style:normal;font-weight:400">(${gensOf(d).map(g=>esc(g.name)).join(', ')})</em>`:'<em style="font-style:normal;font-weight:400">(안 쓰면 비워 두세요)</em>'}</summary>
       ${gensOf(d).map(g=>`<div class="grow"><input type="text" data-d="${esc(d.id)}" data-g="${esc(g.id)}" data-f="gn" value="${esc(g.name)}" aria-label="기수 이름"><span class="cn">${d.members.filter(m=>!out(m)&&m.gen===g.id).length}명</span><button class="btn del" data-d="${esc(d.id)}" data-g="${esc(g.id)}" data-act="delg">삭제</button></div>`).join('')}
-      <div class="grow"><input type="text" data-addin="g-${esc(d.id)}" placeholder="기수 추가 (예: 1기, 2기)"><button class="btn pri" data-d="${esc(d.id)}" data-act="addg">추가</button></div></div>
+      <div class="grow"><input type="text" data-addin="g-${esc(d.id)}" placeholder="기수 추가 (예: 1기, 2기)"><button class="btn pri" data-d="${esc(d.id)}" data-act="addg">추가</button></div></details>
     <div class="mlistbox${d.members.length>5?' scrolly':''}">${sortM(d,d.members.filter(m=>!out(m))).map((m,i)=>`<div class="mrow"><span class="no">${i+1}</span><input type="text" data-d="${esc(d.id)}" data-m="${esc(m.id)}" data-f="mn" value="${esc(m.name)}" aria-label="이름">${gensOf(d).length?`<select class="gsel" data-d="${esc(d.id)}" data-m="${esc(m.id)}" data-f="mg" aria-label="기수"><option value="">기수 없음</option>${gensOf(d).map(g=>`<option value="${esc(g.id)}"${m.gen===g.id?' selected':''}>${esc(g.name)}</option>`).join('')}</select>`:''}<button class="btn del" data-d="${esc(d.id)}" data-m="${esc(m.id)}" data-act="delm">빼기</button></div>`).join('')}
     ${d.members.filter(out).map(m=>`<div class="mrow"><span class="out" style="flex:1">${esc(m.name)} (뺀 인원)</span><button class="btn" data-d="${esc(d.id)}" data-m="${esc(m.id)}" data-act="back">되돌리기</button></div>`).join('')}</div>
     <div class="add"><input type="text" data-addin="${esc(d.id)}" placeholder="이름 추가 (쉼표로 여러 명: 박노정, 송순남)"><button class="btn pri" data-d="${esc(d.id)}" data-act="addm">추가</button></div>
