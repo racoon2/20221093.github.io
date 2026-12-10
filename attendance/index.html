@@ -392,7 +392,7 @@ $('lTable').onclick=async e=>{
     try{await setDoc(doc(db,'att_records',recId(t.dataset.d,t.dataset.date)),{dept:t.dataset.d,date:t.dataset.date,month:t.dataset.date.slice(0,7),pnotes:{[id]:{m:'_all',type:'memo',text:v,by:user.uid,byName:user.displayName||'',ts:new Date().toISOString()}},updatedBy:user.uid,updatedAt:serverTimestamp()},{merge:true});st('저장됨');renderLog()}
     catch(err){console.error(err);$('memoMsg').textContent=errMsg(err,'메모 저장');t.disabled=false}return}
   if(a==='pdel'&&t.dataset.id==='_legacy'){if(!arm(t,'p_legacy','한 번 더','삭제'))return;try{await setDoc(doc(db,'att_records',recId(t.dataset.d,t.dataset.date)),{memo:deleteField(),dept:t.dataset.d,date:t.dataset.date,month:t.dataset.date.slice(0,7)},{merge:true});st('삭제됨')}catch(err){st(errMsg(err,'삭제'))}renderLog();return}
-  if(a==='pdel'){if(!arm(t,'p'+t.dataset.id,'한 번 더','삭제'))return;try{await setDoc(doc(db,'att_records',recId(t.dataset.d,t.dataset.date)),{pnotes:{[t.dataset.id]:deleteField()},dept:t.dataset.d,date:t.dataset.date,month:t.dataset.date.slice(0,7)},{merge:true});st('삭제됨')}catch(err){st(errMsg(err,'삭제'))}renderLog();return}
+  if(a==='pdel'){if(!arm(t,'p'+t.dataset.id,'한 번 더','삭제'))return;if(hasAlarm&&t.dataset.type==='sched'){try{location.href=alarmCancel(t.dataset.id)}catch(_){}}try{await setDoc(doc(db,'att_records',recId(t.dataset.d,t.dataset.date)),{pnotes:{[t.dataset.id]:deleteField()},dept:t.dataset.d,date:t.dataset.date,month:t.dataset.date.slice(0,7)},{merge:true});st('삭제됨')}catch(err){st(errMsg(err,'삭제'))}renderLog();return}
   if(a==='memo'){const v=$('memoIn').value.trim().slice(0,1000);t.disabled=true;$('memoMsg').textContent='저장 중…';
     try{await setDoc(doc(db,'att_records',recId(t.dataset.d,t.dataset.date)),{dept:t.dataset.d,date:t.dataset.date,month:t.dataset.date.slice(0,7),memo:v||deleteField(),updatedBy:user.uid,updatedAt:serverTimestamp()},{merge:true});$('memoMsg').textContent='저장됐어요';st('저장됨')}
     catch(err){console.error(err);$('memoMsg').textContent=errMsg(err,'메모 저장')}
@@ -424,6 +424,11 @@ function detailHtml(d,date,r){
 const pnotesOf=r=>Object.entries((r&&r.pnotes)||{}).filter(([,v])=>v&&v.m).map(([id,v])=>({id,...v})).sort((a,b)=>(a.ts||'')<(b.ts||'')?-1:1);
 const whenTxt=w=>{if(!w)return '';const[dd,tt]=w.split('T');return md(dd).replace('(',' (')+(tt?' '+tt:'')};
 const isAndroid=/Android/i.test(navigator.userAgent);
+const appV=(()=>{try{return parseInt(localStorage.getItem('att-appv')||'0',10)||0}catch(e){return 0}})();
+const hasAlarm=isAndroid&&appV>=2;
+const atMs=w=>{const[dd,tt='19:00']=w.split('T');const[h,mi]=tt.split(':').map(Number);const b=parse(dd);b.setHours(h,mi,0,0);return b.getTime()};
+const alarmLink=(id,name,p)=>'intent://alarm?id='+encodeURIComponent(id)+'&at='+atMs(p.when)+'&title='+encodeURIComponent(name+' '+(p.text||'일정'))+'&body='+encodeURIComponent('출석부 일정 · '+whenTxt(p.when))+'#Intent;scheme=sejongatt;package=io.github.racoon2.attendance;end';
+const alarmCancel=id=>'intent://cancel?id='+encodeURIComponent(id)+'#Intent;scheme=sejongatt;package=io.github.racoon2.attendance;end';
 const calLink=(name,p)=>{if(!p.when)return '';if(!isAndroid)return gcal(name,p);
   const[dd,tt='19:00']=p.when.split('T');const[h,mi]=tt.split(':').map(Number);const b=parse(dd);b.setHours(h,mi,0,0);const e=b.getTime()+3600000;
   const q=v=>encodeURIComponent(v).replace(/;/g,'%3B');
@@ -436,9 +441,9 @@ function pnoteList(d,r,date){
   return `<div class="card pn"><div class="gh" style="font-weight:800">메모${ps.length?' '+ps.length+'개':''}</div>
   ${ps.length?'':'<p class="cn" style="margin:2px 14px 10px">아직 메모가 없어요. 이름을 누르면 개별 메모, 아래 칸에는 부서 전체 메모를 남길 수 있어요.</p>'}
   ${ps.map(p=>{const all=p.m==='_all';const m=all?{name:'전체'}:(d.members.find(x=>x.id===p.m)||{name:'(지운 인원)'});const st_=all?'nall':isOn(r,p.m)?'ng':(r&&r.marks&&r.marks[p.m]===false)?'nr':'nn';
-    const mine=p.by===user.uid||isAdmin();const link=p.type==='sched'?calLink(m.name,p):'';
+    const mine=p.by===user.uid||isAdmin();const own=hasAlarm&&p.by===user.uid&&p.type==='sched'&&p.when;const link=p.type==='sched'&&!own?calLink(m.name,p):'';
     return `<div class="pi"><span class="${st_} pnm">${esc(m.name)}</span><div class="pb"><b class="${p.type==='sched'?'ps':'pm'}">${p.type==='sched'?'일정 '+esc(whenTxt(p.when)):'메모'}</b><span>${esc(p.text||'')}</span><small>${esc(p.byName||'')}${p.ts?' · '+esc(md(p.ts.slice(0,10))):''}${p.editedAt?' · 수정됨':''}</small>
-      ${link?`<a class="gl" href="${esc(link)}"${isAndroid?'':' target="_blank" rel="noopener"'}>캘린더에 알림 추가</a>`:''}</div>${mine?`<div class="pact"><button class="pedit" data-act="pedit" data-id="${esc(p.id)}" data-d="${esc(d.id)}" data-date="${esc(date)}" data-type="${esc(p.type||'memo')}" data-when="${esc(p.when||'')}">수정</button><button class="pdel" data-act="pdel" data-id="${esc(p.id)}" data-d="${esc(d.id)}" data-date="${esc(date)}" aria-label="삭제">삭제</button></div>`:''}</div>`}).join('')}
+      ${own?`<a class="gl" href="${esc(alarmLink(p.id,m.name,p))}">${atMs(p.when)>Date.now()?'폰에 알람 예약':'지난 일정'}</a>`:''}${link?`<a class="gl" href="${esc(link)}"${isAndroid?'':' target="_blank" rel="noopener"'}>캘린더에 알림 추가</a>`:''}</div>${mine?`<div class="pact"><button class="pedit" data-act="pedit" data-id="${esc(p.id)}" data-d="${esc(d.id)}" data-date="${esc(date)}" data-type="${esc(p.type||'memo')}" data-when="${esc(p.when||'')}">수정</button><button class="pdel" data-act="pdel" data-id="${esc(p.id)}" data-d="${esc(d.id)}" data-date="${esc(date)}" data-type="${esc(p.type||'memo')}" aria-label="삭제">삭제</button></div>`:''}</div>`}).join('')}
   <div class="pa"><textarea id="memoIn" maxlength="1000" rows="2" placeholder="부서 전체 메모 (이날 있었던 일, 공지 등)"></textarea>
   <div class="mbar" style="padding:8px 0 0"><span id="memoMsg" class="cn"></span><button class="btn pri" data-act="amemo" data-d="${esc(d.id)}" data-date="${esc(date)}">전체 메모 추가</button></div></div></div>`;
 }
@@ -464,10 +469,10 @@ document.addEventListener('click',async e=>{
     t.disabled=true;$('shMsg').textContent='저장 중…';
     try{await setDoc(doc(db,'att_records',recId(S.d,S.date)),{dept:S.d,date:S.date,month:S.date.slice(0,7),pnotes:{[id]:note},updatedBy:user.uid,updatedAt:serverTimestamp()},{merge:true});
       st('저장됨');renderLog();
-      if(note.type==='sched'){const d=depts.find(x=>x.id===S.d),m=d&&d.members.find(x=>x.id===S.m);const u=calLink(m?m.name:'',note);
+      if(note.type==='sched'){const d=depts.find(x=>x.id===S.d),m=d&&d.members.find(x=>x.id===S.m);const u=hasAlarm?alarmLink(id,m?m.name:'',note):calLink(m?m.name:'',note);
         $('sheet').querySelector('.sh').innerHTML=`<div class="sh-h"><b>일정 저장됨</b><span>${esc(whenTxt(note.when))}</span><button class="btn" data-sh="close">닫기</button></div>
-          <p class="note" style="margin:0 0 12px">아래 버튼을 누르면 폰의 캘린더 앱에 일정이 들어가요. 캘린더에서 저장하면 알림이 와요.</p>
-          <a class="btn pri calbtn" href="${esc(u)}"${isAndroid?'':' target="_blank" rel="noopener"'} data-sh="close">캘린더에 알림 추가</a>`}
+          <p class="note" style="margin:0 0 12px">${hasAlarm?'아래 버튼을 누르면 이 폰에 알람이 예약돼요. 그 시간에 출석부 알림이 울려요.':'아래 버튼을 누르면 캘린더에 일정이 들어가요. 캘린더에서 저장하면 알림이 와요. 출석부 앱을 새 버전으로 깔면 앱이 직접 알람을 울려 줘요.'}</p>
+          <a class="btn pri calbtn" href="${esc(u)}"${isAndroid?'':' target="_blank" rel="noopener"'} data-sh="close">${hasAlarm?'폰에 알람 예약':'캘린더에 알림 추가'}</a>`}
       else{$('sheet').hidden=true;ui.sheet=null}}
     catch(err){console.error(err);$('shMsg').textContent=errMsg(err,'저장');t.disabled=false}}
 });
