@@ -145,6 +145,8 @@ if(v>0)fetch('app-version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json
 .ng .gt,.nr .gt{background:rgba(255,255,255,.6)}
 .grow{display:flex;gap:8px;align-items:center;margin-top:6px}.grow input{flex:1}.grow .cn{white-space:nowrap}
 .gsel{width:96px;flex:none;padding:8px;font-size:14px}
+.bulk{padding:10px 14px 14px;border-top:1px solid var(--line)}.bulk summary{cursor:pointer;font-weight:700;color:var(--navy);min-height:36px;display:flex;align-items:center}
+.bulk textarea{display:block;width:100%;min-height:110px;border:1px solid var(--line);border-radius:14px;padding:10px 12px;font:inherit;font-size:16px;background:var(--bg);color:var(--ink)}
 .cc em{font-style:normal;font-weight:800;font-size:13px;line-height:1.2}.cc em.g{color:var(--g)}.cc em.r{color:var(--red)}
 </style>
 <section id="v-log" hidden>
@@ -446,6 +448,12 @@ function arm(b,k,txt,orig){if(armed.has(k))return true;armed.add(k);b.textConten
 $('sList').onclick=async e=>{
   const b=e.target.closest('button');if(!b)return;const d=depts.find(x=>x.id===b.dataset.d);if(!d)return;
   const a=b.dataset.act;
+  if(a==='bulk'){const ta=document.querySelector(`[data-bulk="${d.id}"]`);const txt=ta.value.trim();if(!txt)return;
+    const gens=[...gensOf(d)],mem=[...d.members];let added=0;
+    for(const line of txt.split(/\n+/)){const mt=line.match(/^\s*([^:：]+?)\s*[:：]\s*(.*)$/);let gname='',rest=line;if(mt){gname=mt[1].trim();rest=mt[2]}
+      let gid='';if(gname){let g=gens.find(x=>x.name===gname);if(!g){g={id:rid(),name:gname};gens.push(g)}gid=g.id}
+      for(const n of rest.split(/[,，\s]+/).map(x=>x.trim()).filter(Boolean)){if(mem.some(m=>m.active!==false&&m.name===n&&(m.gen||'')===gid))continue;mem.push(gid?{id:rid(),name:n,gen:gid}:{id:rid(),name:n});added++}}
+    await saveDept(d,{gens,members:mem});st(added+'명 추가됨');return}
   if(a==='addg'){const inp=b.previousElementSibling,v=inp.value.trim();if(!v)return;await saveDept(d,{gens:[...gensOf(d),...v.split(/[,，]+/).map(x=>x.trim()).filter(Boolean).map(n=>({id:rid(),name:n}))]});document.querySelector(`[data-addin="g-${d.id}"]`)?.focus();return}
   if(a==='delg'){if(!arm(b,'g'+b.dataset.g,'확인','삭제'))return;const gid=b.dataset.g;await saveDept(d,{gens:gensOf(d).filter(x=>x.id!==gid),members:d.members.map(m=>{if(m.gen!==gid)return m;const{gen,...rest}=m;return rest})});return}
   if(a==='svc'){const w=+b.dataset.w,cur=d.days||[];const nd=cur.includes(w)?cur.filter(x=>x!==w):[...cur,w];if(!nd.length){st('출석 요일은 하나 이상 있어야 해요');return}await saveDept(d,{days:nd.sort()});return}
@@ -478,6 +486,9 @@ function renderDepts(){
     ${sortM(d,d.members.filter(m=>!out(m))).map((m,i)=>`<div class="mrow"><span class="no">${i+1}</span><input type="text" data-d="${esc(d.id)}" data-m="${esc(m.id)}" data-f="mn" value="${esc(m.name)}" aria-label="이름">${gensOf(d).length?`<select class="gsel" data-d="${esc(d.id)}" data-m="${esc(m.id)}" data-f="mg" aria-label="기수"><option value="">기수 없음</option>${gensOf(d).map(g=>`<option value="${esc(g.id)}"${m.gen===g.id?' selected':''}>${esc(g.name)}</option>`).join('')}</select>`:''}<button class="btn del" data-d="${esc(d.id)}" data-m="${esc(m.id)}" data-act="delm">빼기</button></div>`).join('')}
     ${d.members.filter(out).map(m=>`<div class="mrow"><span class="out" style="flex:1">${esc(m.name)} (뺀 인원)</span><button class="btn" data-d="${esc(d.id)}" data-m="${esc(m.id)}" data-act="back">되돌리기</button></div>`).join('')}
     <div class="add"><input type="text" data-addin="${esc(d.id)}" placeholder="이름 추가 (쉼표로 여러 명: 박노정, 송순남)"><button class="btn pri" data-d="${esc(d.id)}" data-act="addm">추가</button></div>
+    <details class="bulk"><summary>기수별로 한꺼번에 추가</summary><p class="note" style="margin:6px 0">한 줄에 한 기수씩 "기수: 이름, 이름" 으로 적어요. 없는 기수는 새로 만들어져요.</p>
+      <textarea data-bulk="${esc(d.id)}" rows="5" placeholder="14기: 임찬수, 구진원&#10;15기: 곽동훈, 강인화"></textarea>
+      <div style="display:flex;justify-content:flex-end;margin-top:8px"><button class="btn pri" data-d="${esc(d.id)}" data-act="bulk">한꺼번에 추가</button></div></details>
   </div>`).join(''):'<div class="card"><div class="empty">부서를 추가해 주세요.</div></div>';
 }
 
