@@ -345,7 +345,7 @@ $('dNext').onclick=()=>{ui.date=nextSvc(dept(),ui.date,1);render()};
 $('cGens').onclick=e=>{const b=e.target.closest('[data-g]');if(b){ui.cgen=b.dataset.g;renderCheck()}};
 $('cDepts').onclick=e=>{const b=e.target.closest('[data-d]');if(b){ui.dept=b.dataset.d;ui.cgen='';ui.date=snapSvc(dept(),ui.date);saveUi();render()}};
 $('cList').onclick=e=>{const b=e.target.closest('button[data-m]');if(!b)return;const v=b.dataset.v==='p';setMarks([[b.dataset.m,marks[b.dataset.m]===v?null:v]])};
-$('cStats').onclick=e=>{if(!e.target.closest('#allP'))return;const d=dept();const ms=live(d).filter(m=>genOk(d,m,ui.cgen||'')&&marks[m.id]!==true&&marks[m.id]!==false);if(ms.length)setMarks(ms.map(m=>[m.id,true]))};
+$('cStats').onclick=e=>{if(!e.target.closest('#allP'))return;const d=dept();const ms=live(d).filter(m=>genOk(d,m,ui.cgen||'')&&marks[m.id]!==true&&marks[m.id]!==false);if(ms.length)setMarks(ms.map(m=>[m.id,false]))};
 let clrArm=false;
 $('clr').onclick=()=>{
   if(!clrArm){clrArm=true;$('clr').textContent='한 번 더 누르면 비워요';setTimeout(()=>{clrArm=false;$('clr').textContent='이 날짜 비우기'},3000);return}
@@ -363,7 +363,7 @@ function renderCheck(){
   const list=sortM(d,live(d).filter(m=>genOk(d,m,ui.cgen||'')));
   if(!list.length){$('cList').innerHTML=`<div class="empty">이 부서에 인원이 없어요.${isAdmin()?' ‘관리’ 탭에서 추가해 주세요.':''}</div>`;$('cStats').innerHTML='';return}
   const n=list.filter(m=>marks[m.id]===true).length,na=list.filter(m=>marks[m.id]===false).length;
-  $('cStats').innerHTML=(isSvc(d,ui.date)?'':`<span class="warn" style="flex-basis:100%;margin:0">이날은 ${esc(d.name)} 출석 요일이 아니에요. ‹ › 로 예배일로 옮길 수 있어요.</span>`)+`<span>재적<b>${list.length}</b></span><span style="color:var(--green)">출석<b style="color:var(--green)">${n}</b></span><span style="color:var(--red)">결석<b style="color:var(--red)">${na}</b></span><span>미체크<b>${list.length-n-na}</b></span><button class="btn" id="allP">남은 사람 전원 출석</button>`;
+  $('cStats').innerHTML=(isSvc(d,ui.date)?'':`<span class="warn" style="flex-basis:100%;margin:0">이날은 ${esc(d.name)} 출석 요일이 아니에요. ‹ › 로 예배일로 옮길 수 있어요.</span>`)+`<span>재적<b>${list.length}</b></span><span style="color:var(--green)">출석<b style="color:var(--green)">${n}</b></span><span style="color:var(--red)">결석<b style="color:var(--red)">${na}</b></span><span>미체크<b>${list.length-n-na}</b></span><button class="btn" id="allP" style="color:var(--red)">남은 사람 결석 처리</button>`;
   $('cList').innerHTML=list.map((m,i)=>{const v=marks[m.id];return `<div class="prow${v===true?' p':v===false?' a':''}"><span class="no">${i+1}</span><span class="nm">${esc(m.name)}${gtag(d,m,!ui.cgen)}</span><div class="seg2"><button data-m="${esc(m.id)}" data-v="p" class="${v===true?'p':''}" aria-pressed="${v===true}">출석</button><button data-m="${esc(m.id)}" data-v="a" class="${v===false?'a':''}" aria-pressed="${v===false}">결석</button></div></div>`}).join('');
 }
 
