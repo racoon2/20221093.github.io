@@ -131,7 +131,7 @@ if(v>0)fetch('app-version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json
 .cc em{font-style:normal;font-weight:800;font-size:13px;line-height:1.2}.cc em.g{color:var(--g)}.cc em.r{color:var(--red)}
 </style>
 <section id="v-log" hidden>
-  <div class="sub" style="margin-bottom:12px"><button class="chip" data-v="day" aria-pressed="true">당일</button><button class="chip" data-v="month" aria-pressed="false">월별</button></div>
+  <div class="sub" style="margin-bottom:12px;justify-content:flex-end"><button class="chip" data-v="day" aria-pressed="true">당일</button><button class="chip" data-v="month" aria-pressed="false">월별</button></div>
   <div class="wk"><button class="btn" id="pPrev" aria-label="이전">‹</button><div class="wl"><b id="pLabel"></b></div><button class="btn" id="pNext" aria-label="다음">›</button></div>
   <div id="lTable"></div>
 </section>
