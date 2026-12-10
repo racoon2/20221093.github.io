@@ -133,6 +133,12 @@ if(v>0)fetch('app-version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json
 .cc.td{outline:2px solid var(--ok);outline-offset:-2px}
 .cc.off{opacity:.35}.cc.sd{background:transparent;border:1px dashed var(--line)}.cc em.n{color:var(--mute)}
 .svn{display:block;font-size:12px;font-weight:600;color:var(--mute)}
+.memo{margin-top:12px}.memo textarea{display:block;width:calc(100% - 28px);margin:4px 14px 0;min-height:84px;border:1px solid var(--line);border-radius:14px;padding:10px 12px;font:inherit;font-size:16px;background:var(--bg);color:var(--ink);resize:vertical}
+.mbar{display:flex;align-items:center;gap:10px;justify-content:flex-end;padding:10px 14px 14px}.mbar .cn{flex:1}
+.mtag{font-size:12px;font-weight:700;color:var(--navy);background:var(--soft);border-radius:99px;padding:2px 8px;align-self:center}
+.cc{position:relative}.mdot{position:absolute;top:5px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--amber)}
+.mlist{margin-top:12px}.mi{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;border:0;border-top:1px solid var(--line);background:transparent;padding:10px 14px;text-align:left;color:var(--ink)}
+.mi b{font-size:13px;color:var(--navy)}.mi span{font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}
 .cc em{font-style:normal;font-weight:800;font-size:13px;line-height:1.2}.cc em.g{color:var(--g)}.cc em.r{color:var(--red)}
 </style>
 <section id="v-log" hidden>
@@ -327,9 +333,13 @@ const step=n=>{
   else{let[y,m]=ui.month.split('-').map(Number);m+=n;if(m<1){m=12;y--}if(m>12){m=1;y++}ui.month=y+'-'+pad(m);ui.lday=''}
   render()};
 $('pPrev').onclick=()=>step(-1);$('pNext').onclick=()=>step(1);
-$('lTable').onclick=e=>{
+$('lTable').onclick=async e=>{
   const t=e.target.closest('[data-act]');if(!t)return;e.preventDefault();
   const a=t.dataset.act;
+  if(a==='memo'){const v=$('memoIn').value.trim().slice(0,1000);t.disabled=true;$('memoMsg').textContent='저장 중…';
+    try{await setDoc(doc(db,'att_records',recId(t.dataset.d,t.dataset.date)),{dept:t.dataset.d,date:t.dataset.date,month:t.dataset.date.slice(0,7),memo:v||deleteField(),updatedBy:user.uid,updatedAt:serverTimestamp()},{merge:true});$('memoMsg').textContent='저장됐어요';st('저장됨')}
+    catch(err){console.error(err);$('memoMsg').textContent=errMsg(err,'메모 저장')}
+    t.disabled=false;return}
   if(a==='dept'){ui.lsel=t.dataset.d;ui.lday=''}
   if(a==='day'){ui.lday=t.dataset.date}
   if(a==='back'){if(ui.view==='month'&&ui.lday)ui.lday='';else ui.lsel=''}
@@ -347,6 +357,9 @@ function detailHtml(d,date,r){
   ${has?`<div class="card grp"><div class="gh cg big">참석 ${on.length}명</div><div class="ngrid">${on.map(m=>`<span class="ng">${esc(m.name)}</span>`).join('')||'<span class="cn">없음</span>'}</div></div>
   <div class="card grp"><div class="gh cr big">미참석 ${off.length}명</div><div class="ngrid">${off.map(m=>`<span class="nr">${esc(m.name)}</span>`).join('')||'<span class="cn">없음</span>'}</div></div>`
   :`<div class="card"><div class="empty">이날은 아직 출석 체크를 안 했어요.</div></div>`}
+  <div class="card memo"><div class="gh" style="font-weight:800">메모</div>
+    <textarea id="memoIn" maxlength="1000" rows="3" placeholder="이날 있었던 일, 결석 사유, 심방 필요 등">${esc((r&&r.memo)||'')}</textarea>
+    <div class="mbar"><span id="memoMsg" class="cn"></span><button class="btn pri" data-act="memo" data-d="${esc(d.id)}" data-date="${esc(date)}">메모 저장</button></div></div>
   <div class="bar" style="margin-top:12px"><button class="btn" data-act="edit" data-d="${esc(d.id)}" data-date="${esc(date)}">이날 출석 체크·수정하기</button></div>`;
 }
 
@@ -367,7 +380,7 @@ async function renderLog(){
         const rs=await Promise.all(depts.map(d=>dayRec(d,ui.ldate)));
         html=depts.map((d,i)=>{const {on,off,has}=split(d,rs[i]);
           const sv=isSvc(d,ui.ldate);
-          return `<button class="drow" data-act="dept" data-d="${esc(d.id)}"><b>${esc(d.name)}${svcName(d,ui.ldate)?`<small class="svn">${svcName(d,ui.ldate)}</small>`:''}</b><span class="dc">${has?cnt(on.length,off.length):`<span class="cn">${sv?'체크 안 함':'예배 없는 날'}</span>`}</span><span class="chev">›</span></button>`}).join('');
+          return `<button class="drow" data-act="dept" data-d="${esc(d.id)}"><b>${esc(d.name)}${svcName(d,ui.ldate)?`<small class="svn">${svcName(d,ui.ldate)}</small>`:''}</b><span class="dc">${rs[i]&&rs[i].memo?'<span class="mtag">메모</span>':''}${has?cnt(on.length,off.length):`<span class="cn">${sv?'체크 안 함':'예배 없는 날'}</span>`}</span><span class="chev">›</span></button>`}).join('');
         html=`<div class="card">${html}</div>`;
       }
     }else{
@@ -378,12 +391,15 @@ async function renderLog(){
         let cells='';for(let i=0;i<lead;i++)cells+='<span class="cc em"></span>';
         for(let dd=1;dd<=n;dd++){const k=ui.month+'-'+pad(dd);const {on,off,has}=split(sel,by[k]);const dow=(lead+dd-1)%7;
           const sv=isSvc(sel,k);
-          cells+=has?`<button class="cc has${k===today?' td':''}" data-act="day" data-date="${k}"><i class="${dow===6?'su':''}">${dd}</i><em class="g">${on.length}</em><em class="r">${off.length}</em></button>`
+          const mo_=by[k]&&by[k].memo?'<b class="mdot"></b>':'';
+          cells+=has?`<button class="cc has${k===today?' td':''}" data-act="day" data-date="${k}">${mo_}<i class="${dow===6?'su':''}">${dd}</i><em class="g">${on.length}</em><em class="r">${off.length}</em></button>`
+                   :mo_?`<button class="cc sd${k===today?' td':''}" data-act="day" data-date="${k}">${mo_}<i class="${dow===6?'su':''}">${dd}</i><em class="n">–</em></button>`
                    :sdays(sel)&&sv?`<button class="cc sd${k===today?' td':''}" data-act="day" data-date="${k}"><i class="${dow===6?'su':''}">${dd}</i><em class="n">–</em></button>`
                    :`<span class="cc${sdays(sel)?' off':''}${k===today?' td':''}"><i class="${dow===6?'su':''}">${dd}</i></span>`}
         html=`<div class="dt-h"><button class="btn" data-act="back">‹ 뒤로</button><div class="dt-t"><b>${esc(sel.name)}</b><span>${y}년 ${mm}월</span></div></div>
         <div class="card cal"><div class="cw">${'월화수목금토일'.split('').map((w,i)=>`<span${i===6?' class="su"':''}>${w}</span>`).join('')}</div><div class="cg7">${cells}</div></div>
-        <p class="note"><span style="color:var(--g)">초록</span> 참석 · <span style="color:var(--red)">빨강</span> 미참석 인원이에요. 점선 칸은 아직 체크 안 한 예배일이고, 흐린 날은 예배가 없는 날이에요. 날짜를 누르면 이름이 보여요.</p>`;
+        ${(()=>{const ms=Object.values(by).filter(r=>r.memo).sort((a,b)=>a.date<b.date?-1:1);return ms.length?`<div class="card mlist"><div class="gh" style="font-weight:800">이달 메모 ${ms.length}개</div>${ms.map(r=>`<button class="mi" data-act="day" data-date="${esc(r.date)}"><b>${md(r.date).replace('(',' (')}</b><span>${esc(r.memo)}</span></button>`).join('')}</div>`:''})()}
+        <p class="note"><span style="color:var(--g)">초록</span> 참석 · <span style="color:var(--red)">빨강</span> 미참석 인원이에요. 오른쪽 위 점은 메모가 있는 날이에요. 점선 칸은 아직 체크 안 한 예배일이고, 흐린 날은 예배가 없는 날이에요. 날짜를 누르면 이름이 보여요.</p>`;
       }else{
         const all=await Promise.all(depts.map(d=>monthRecs(d,ui.month)));
         html=`<div class="card">${depts.map((d,i)=>{const days=Object.values(all[i]).filter(r=>split(d,r).has).length;
