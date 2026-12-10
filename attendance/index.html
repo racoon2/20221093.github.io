@@ -183,6 +183,7 @@ const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const today=ymd(new Date());
 const rid=()=>Math.random().toString(36).slice(2,10);
 const st=t=>$('st').textContent=t;
+const errMsg=(e,what)=>{const c=(e&&e.code)||'';return what+' 실패 — '+(c==='permission-denied'?'권한 없음(보안 규칙 확인)':c==='unavailable'?'인터넷 연결 확인':c||'알 수 없는 오류')};
 
 let user=null,me=null,role=null,depts=[],marks={},unsub=null;
 let ui={tab:'check',sub:'depts',date:'',week:'',view:'',dept:'',month:today.slice(0,7)};
@@ -256,7 +257,7 @@ async function setMarks(changes){ // [[memberId,bool]]
   const m={};for(const[mid,on]of changes){if(on)marks[mid]=true;else delete marks[mid];m[mid]=on?true:deleteField()}
   renderCheck();st('저장 중…');
   try{await setDoc(doc(db,'att_records',recId(d.id,ui.date)),{dept:d.id,date:ui.date,month:ui.date.slice(0,7),marks:m,updatedBy:user.uid,updatedAt:serverTimestamp()},{merge:true});st('저장됨')}
-  catch(e){console.error(e);st('저장 실패 — 권한이나 연결을 확인해 주세요')}
+  catch(e){console.error(e);st(errMsg(e,'저장'))}
 }
 $('cDate').onchange=e=>{if(e.target.value){ui.date=e.target.value;render()}};
 $('dPrev').onclick=()=>{ui.date=addDays(ui.date,-1);render()};
@@ -321,9 +322,9 @@ async function renderLog(){
 
 /* ── 관리: 부서·인원 ── */
 document.querySelector('#v-admin .sub').onclick=e=>{const b=e.target.closest('[data-s]');if(b){ui.sub=b.dataset.s;renderAdmin()}};
-async function saveDept(d,patch){st('저장 중…');try{await updateDoc(doc(db,'att_depts',d.id),patch);Object.assign(d,patch);st('저장됨')}catch(e){console.error(e);st('저장 실패')}renderAdmin()}
+async function saveDept(d,patch){st('저장 중…');try{await updateDoc(doc(db,'att_depts',d.id),patch);Object.assign(d,patch);st('저장됨')}catch(e){console.error(e);st(errMsg(e,'저장'))}renderAdmin()}
 $('addDept').onclick=async()=>{const v=$('newDept').value.trim();if(!v)return;
-  try{const data={name:v,order:Date.now(),members:[]};const r=await addDoc(collection(db,'att_depts'),data);depts.push({id:r.id,...data});ui.dept=r.id;$('newDept').value='';st('저장됨')}catch(e){console.error(e);st('부서 추가 실패')}renderAdmin()};
+  try{const data={name:v,order:Date.now(),members:[]};const r=await addDoc(collection(db,'att_depts'),data);depts.push({id:r.id,...data});ui.dept=r.id;$('newDept').value='';st('저장됨')}catch(e){console.error(e);st(errMsg(e,'부서 추가'))}renderAdmin()};
 $('newDept').onkeydown=e=>{if(e.key==='Enter')$('addDept').click()};
 const armed=new Set();
 function arm(b,k,txt,orig){if(armed.has(k))return true;armed.add(k);b.textContent=txt;setTimeout(()=>{armed.delete(k);b.textContent=orig},3000);return false}
