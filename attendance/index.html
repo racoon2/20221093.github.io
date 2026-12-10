@@ -114,7 +114,8 @@ if(v>0)fetch('app-version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json
 .drow:first-child{border-top:0}.drow b{font-size:17px}.dc{display:flex;gap:12px}.chev{color:var(--mute);font-size:20px}
 .dt-h{display:flex;gap:10px;align-items:center;margin-bottom:12px}.dt-t{display:flex;flex-direction:column}.dt-t b{font-size:18px}.dt-t span{color:var(--mute);font-size:14px}
 .dt-c{display:flex;gap:18px;margin:0 2px 12px}
-.ngrid{display:flex;flex-wrap:wrap;gap:8px;padding:14px}
+.ngrid{display:flex;flex-wrap:wrap;gap:8px;padding:6px 14px 14px}
+.grp{margin-bottom:12px}.gh{display:block;padding:12px 14px 4px}
 .ng,.nr{border-radius:99px;padding:6px 14px;font-size:16px;font-weight:700}
 .ng{background:light-dark(#e1f5ee,#0d3b2e);color:var(--g)}
 .nr{background:light-dark(#fcebeb,#3d1717);color:light-dark(#b3261e,#f09595)}
@@ -324,8 +325,8 @@ async function monthRecs(d,mo){const s=await getDocs(query(collection(db,'att_re
 function detailHtml(d,date,r){
   const {on,off,has}=split(d,r);
   return `<div class="dt-h"><button class="btn" data-act="back">‹ 뒤로</button><div class="dt-t"><b>${esc(d.name)}</b><span>${md(date).replace('(',' (')}${date===today?' · 오늘':''}</span></div></div>
-  ${has?`<div class="dt-c">${cnt(on.length,off.length,true)}</div>
-  <div class="card"><div class="ngrid">${on.map(m=>`<span class="ng">${esc(m.name)}</span>`).join('')}${off.map(m=>`<span class="nr">${esc(m.name)}</span>`).join('')}</div></div>`
+  ${has?`<div class="card grp"><div class="gh cg big">참석 ${on.length}명</div><div class="ngrid">${on.map(m=>`<span class="ng">${esc(m.name)}</span>`).join('')||'<span class="cn">없음</span>'}</div></div>
+  <div class="card grp"><div class="gh cr big">미참석 ${off.length}명</div><div class="ngrid">${off.map(m=>`<span class="nr">${esc(m.name)}</span>`).join('')||'<span class="cn">없음</span>'}</div></div>`
   :`<div class="card"><div class="empty">이날은 아직 출석 체크를 안 했어요.</div></div>`}
   <div class="bar" style="margin-top:12px"><button class="btn" data-act="edit" data-d="${esc(d.id)}" data-date="${esc(date)}">이날 출석 체크·수정하기</button></div>`;
 }
