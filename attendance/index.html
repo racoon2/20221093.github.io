@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>부서별 출석부</title>
+<meta name="claude:search" content="부서별로 인원을 등록하고 날짜마다 출석·지각·결석을 체크하는 출석부 앱입니다. 체크한 내용은 기기에 자동 저장되어 부서별·월별 출석 기록표와 출석률로 계속 쌓이고, 백업 파일로 저장·복원할 수 있습니다. 홈 화면에 추가해 앱처럼 쓸 수 있습니다.">
+<meta name="theme-color" content="#1d2b57">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="출석부">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 차분하고 실용적인 출석부, 매주 손에 쥐고 쓰는 도구
+   IDEA: 종이 출석부 — 이름 줄 옆에 도장 찍는 칸
+   PICTURE: 체크 목록 자체가 첫 화면, 기록표는 ○△× 도장 격자
+   COLOUR and TYPE: 잉크 남색 바탕 띠 + 흰 종이, 도장 빨강 강조 / Gothic A1
+   LAYOUT: 상단 탭 → 날짜·부서 → 이름 줄, 모바일 한 열 */
+:root{color-scheme:light dark;--bg:light-dark(#f4f5f8,#0f1420);--paper:light-dark(#ffffff,#18202f);--ink:light-dark(#17203a,#e8ebf3);--mute:light-dark(#5d6680,#98a2ba);--line:light-dark(#e2e5ee,#2a3346);--navy:#1d2b57;--red:#d93a2b;--amber:#d98a12;--ok:#1d6fd9}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Gothic A1",system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--ok);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--navy);color:#fff;padding:18px max(4vw,16px) 0}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;max-width:900px;margin:auto}
+h1{font-size:26px;line-height:1.1;margin:0;font-weight:800;flex:1}
+#st{font-size:13px;opacity:.85;white-space:nowrap}
+nav{display:flex;gap:4px;max-width:900px;margin:14px auto 0}
+nav button{flex:1;border:0;background:transparent;color:#fff;opacity:.7;padding:12px 6px;font-weight:600;border-radius:12px 12px 0 0;min-height:44px}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink);opacity:1}
+main{max-width:900px;margin:auto;padding:18px max(4vw,16px) 60px}
+.warn{background:light-dark(#fff4e0,#3a2b10);border-radius:10px;padding:10px 14px;font-size:14px;margin-bottom:14px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+input[type=date],input[type=month],input[type=text],select{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px;min-height:44px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:14px}
+.chip{flex:none;border:1px solid var(--line);background:var(--paper);border-radius:99px;padding:8px 16px;min-height:44px;font-weight:600}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn{border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:9px 14px;min-height:44px;font-weight:600}
+.btn.pri{background:var(--navy);color:#fff;border-color:var(--navy)}
+.btn.del{color:var(--red)}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.sum{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--mute);margin:12px 2px}
+.sum b{color:var(--ink);font-size:18px}
+.empty{padding:28px;text-align:center;color:var(--mute)}
+</style>
+<header>
+  <div class="top"><h1>부서별 출석부</h1><span id="st"></span></div>
+  <nav role="tablist">
+    <button role="tab" data-t="check" aria-selected="true">출석 체크</button>
+    <button role="tab" data-t="log" aria-selected="false">출석 기록</button>
+    <button role="tab" data-t="set" aria-selected="false">부서·인원</button>
+  </nav>
+</header>
+<main>
+<div id="nosave" class="warn" hidden>이 브라우저에서는 저장이 막혀 있어요(시크릿 모드 등). 체크한 내용이 남지 않으니 일반 모드로 열어 주세요.</div>
+
+<style>
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 14px;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:transparent;padding:8px 12px;min-height:44px;min-width:52px;font-size:15px;font-weight:600;color:var(--mute)}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on[data-v=P]{background:var(--ok);color:#fff}
+.seg button.on[data-v=L]{background:var(--amber);color:#fff}
+.seg button.on[data-v=A]{background:var(--red);color:#fff}
+@media(max-width:420px){.seg button{min-width:44px;padding:8px 8px}}
+</style>
+<section id="v-check">
+  <div class="bar"><input type="date" id="cDate" aria-label="날짜"><button class="btn" id="allP">전원 출석</button><button class="btn" id="clr">이 날짜 비우기</button></div>
+  <div class="chips" id="cDepts"></div>
+  <div class="card" id="cList"></div>
+  <div class="sum" id="cSum"></div>
+</section>
+
+<style>
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+th{font-weight:600;color:var(--mute);font-size:13px}
+td.n,th.n{text-align:left;position:sticky;left:0;background:var(--paper);font-weight:600;padding-left:14px}
+td.r{text-align:right;font-variant-numeric:tabular-nums;padding-right:14px}
+.mk{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;font-weight:800;font-size:13px}
+.mk.P{border:2px solid var(--ok);color:var(--ok)}.mk.L{border:2px solid var(--amber);color:var(--amber)}.mk.A{border:2px solid var(--red);color:var(--red)}
+tfoot td{color:var(--mute);font-size:13px}
+.legend{font-size:13px;color:var(--mute);margin:10px 2px}
+</style>
+<section id="v-log" hidden>
+  <div class="bar"><select id="lDept" aria-label="부서"></select><button class="btn" id="mPrev" aria-label="이전 달">‹</button><input type="month" id="lMonth" aria-label="월"><button class="btn" id="mNext" aria-label="다음 달">›</button></div>
+  <div class="card scroll" id="lTable"></div>
+  <p class="legend">○ 출석 · △ 지각 · × 결석 · 빈칸은 기록 없음. 날짜를 누르면 그날 체크 화면으로 이동해 고칠 수 있어요. 출석률은 지각을 출석으로 셉니다.</p>
+</section>
+
+<style>
+.dept{margin-bottom:16px}
+.dh{display:flex;gap:8px;align-items:center;padding:12px 14px;background:light-dark(#eef0f6,#202a3d)}
+.dh input{flex:1;font-weight:800}
+.mrow{display:flex;gap:8px;align-items:center;padding:8px 14px;border-top:1px solid var(--line)}
+.mrow input{flex:1}
+.add{display:flex;gap:8px;padding:10px 14px;border-top:1px solid var(--line)}
+.add input{flex:1}
+</style>
+<section id="v-set" hidden>
+  <div class="bar"><input type="text" id="newDept" placeholder="새 부서 이름" style="flex:1"><button class="btn pri" id="addDept">부서 추가</button></div>
+  <div id="sList"></div>
+  <p class="legend">인원을 삭제해도 지난 출석 기록은 남아 있어요(목록에서만 빠집니다). 처음 들어 있는 부서와 이름은 예시예요.</p>
+  <div class="card" style="padding:14px;margin-top:18px">
+    <b>기록 백업</b>
+    <p class="legend" style="margin:6px 0 10px">기록은 이 기기의 브라우저에 저장돼요. 브라우저 데이터를 지우거나 기기를 바꾸면 사라질 수 있으니 가끔 백업 파일로 저장해 두세요. 불러오면 지금 기록이 백업 내용으로 바뀝니다.</p>
+    <div class="bar" style="margin:0"><button class="btn pri" id="bk">백업 파일 저장</button><label class="btn" style="display:inline-flex;align-items:center">백업 불러오기<input type="file" id="rsFile" accept=".json,application/json" hidden></label></div>
+    <p class="legend" style="margin:8px 0 0"><span id="bkLast"></span> <span id="bkMsg"></span></p>
+  </div>
+</section>
+</main>
+
+<script type="application/json" id="state">{"depts":[{"id":"d1","name":"1부서","members":[{"id":"m1","name":"홍길동"},{"id":"m2","name":"김영희"},{"id":"m3","name":"이철수"}]},{"id":"d2","name":"2부서","members":[{"id":"m4","name":"박민수"},{"id":"m5","name":"최지은"}]}],"records":{},"seq":6}</script>
+
+<script>
+{
+const KEY='att-data-v1';
+let S=JSON.parse(document.getElementById('state').textContent);
+try{const saved=localStorage.getItem(KEY);if(saved)S=JSON.parse(saved)}catch(e){}
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=ymd(new Date());
+const MK={P:'○',L:'△',A:'×'};const LB={P:'출석',L:'지각',A:'결석'};
+let ui={tab:'check',date:today,dept:S.depts[0]?.id||'',month:today.slice(0,7)};
+try{const u=JSON.parse(localStorage.getItem('att-ui')||'{}');if(u.dept)ui.dept=u.dept;if(u.tab)ui.tab=u.tab}catch(e){}
+const saveUi=()=>{try{localStorage.setItem('att-ui',JSON.stringify({dept:ui.dept,tab:ui.tab}))}catch(e){}};
+const dept=()=>S.depts.find(d=>d.id===ui.dept)||S.depts[0];
+const nid=p=>p+(S.seq++);
+
+/* 저장: 이 기기 브라우저(localStorage)에 저장 */
+const st=t=>$('st').textContent=t;
+let canSave=true;
+try{localStorage.setItem('att-test','1');localStorage.removeItem('att-test')}catch(e){canSave=false;$('nosave').hidden=false}
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+st(canSave?'이 기기에 저장됨':'');
+function changed(){render();if(!canSave)return;try{localStorage.setItem(KEY,JSON.stringify(S));st('이 기기에 저장됨')}catch(e){st('저장 실패')}}
+
+/* 백업·복원 */
+$('bk').onclick=()=>{
+  const blob=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='출석부-백업-'+today+'.json';
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  try{localStorage.setItem('att-lastbk',today)}catch(e){}renderBk();
+};
+$('rsFile').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const d=JSON.parse(await f.text());if(!Array.isArray(d.depts)||typeof d.records!=='object')throw 0;
+    S=d;if(!S.seq)S.seq=Date.now()%100000;ui.dept=S.depts[0]?.id||'';changed();$('bkMsg').textContent='백업을 불러왔어요.'}
+  catch(err){$('bkMsg').textContent='이 파일은 출석부 백업 파일이 아니에요.'}
+};
+function renderBk(){let l='';try{l=localStorage.getItem('att-lastbk')||''}catch(e){}$('bkLast').textContent=l?'마지막 백업: '+l:'아직 백업한 적 없음'}
+
+/* 탭 */
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{ui.tab=b.dataset.t;saveUi();render()});
+
+/* 출석 체크 */
+$('cDate').onchange=e=>{ui.date=e.target.value||today;render()};
+$('cDepts').onclick=e=>{const b=e.target.closest('[data-d]');if(b){ui.dept=b.dataset.d;saveUi();render()}};
+$('cList').onclick=e=>{
+  const b=e.target.closest('button[data-v]');if(!b)return;
+  const r=S.records[ui.date]||(S.records[ui.date]={});const m=b.dataset.m;
+  if(r[m]===b.dataset.v)delete r[m];else r[m]=b.dataset.v;
+  if(!Object.keys(r).length)delete S.records[ui.date];
+  changed();
+};
+$('allP').onclick=()=>{const d=dept();if(!d)return;const r=S.records[ui.date]||(S.records[ui.date]={});d.members.forEach(m=>{if(!r[m.id])r[m.id]='P'});changed()};
+let clrArm=false;
+$('clr').onclick=()=>{const d=dept();if(!d)return;
+  if(!clrArm){clrArm=true;$('clr').textContent='한 번 더 누르면 비워요';setTimeout(()=>{clrArm=false;$('clr').textContent='이 날짜 비우기'},3000);return}
+  clrArm=false;$('clr').textContent='이 날짜 비우기';
+  const r=S.records[ui.date];if(r){d.members.forEach(m=>delete r[m.id]);if(!Object.keys(r).length)delete S.records[ui.date]}changed()};
+
+function renderCheck(){
+  $('cDate').value=ui.date;
+  $('cDepts').innerHTML=S.depts.map(d=>`<button class="chip" data-d="${esc(d.id)}" aria-pressed="${d.id===dept()?.id}">${esc(d.name)}</button>`).join('');
+  const d=dept();
+  if(!d){$('cList').innerHTML='<div class="empty">‘부서·인원’ 탭에서 부서를 먼저 추가해 주세요.</div>';$('cSum').innerHTML='';return}
+  const r=S.records[ui.date]||{};
+  $('cList').innerHTML=d.members.length?d.members.map(m=>`<div class="row"><span class="nm">${esc(m.name)}</span><div class="seg">${['P','L','A'].map(v=>`<button data-m="${esc(m.id)}" data-v="${v}" class="${r[m.id]===v?'on':''}" aria-pressed="${r[m.id]===v}">${LB[v]}</button>`).join('')}</div></div>`).join(''):'<div class="empty">이 부서에 인원이 없어요. ‘부서·인원’ 탭에서 추가해 주세요.</div>';
+  const c={P:0,L:0,A:0};d.members.forEach(m=>{if(r[m.id])c[r[m.id]]++});
+  const none=d.members.length-c.P-c.L-c.A;
+  $('cSum').innerHTML=`<span>출석 <b>${c.P}</b></span><span>지각 <b>${c.L}</b></span><span>결석 <b>${c.A}</b></span><span>미체크 <b>${none}</b></span><span>전체 <b>${d.members.length}</b>명</span>`;
+}
+
+/* 출석 기록 */
+$('lDept').onchange=e=>{ui.dept=e.target.value;saveUi();render()};
+$('lMonth').onchange=e=>{if(e.target.value)ui.month=e.target.value;render()};
+const shift=n=>{let[y,m]=ui.month.split('-').map(Number);m+=n;if(m<1){m=12;y--}if(m>12){m=1;y++}ui.month=y+'-'+pad(m);render()};
+$('mPrev').onclick=()=>shift(-1);$('mNext').onclick=()=>shift(1);
+$('lTable').onclick=e=>{const a=e.target.closest('[data-go]');if(a){ui.date=a.dataset.go;ui.tab='check';saveUi();render();scrollTo(0,0)}};
+
+function renderLog(){
+  $('lDept').innerHTML=S.depts.map(d=>`<option value="${esc(d.id)}"${d.id===dept()?.id?' selected':''}>${esc(d.name)}</option>`).join('');
+  $('lMonth').value=ui.month;
+  const d=dept();
+  if(!d){$('lTable').innerHTML='<div class="empty">부서가 없어요.</div>';return}
+  const ids=new Set(d.members.map(m=>m.id));
+  const dates=Object.keys(S.records).filter(k=>k.startsWith(ui.month)&&Object.keys(S.records[k]).some(id=>ids.has(id))).sort();
+  if(!dates.length){$('lTable').innerHTML=`<div class="empty">${esc(ui.month.replace('-','년 '))}월에 ${esc(d.name)} 출석 기록이 없어요.</div>`;return}
+  const head=`<tr><th class="n">이름</th>${dates.map(k=>`<th><a href="#" data-go="${k}" style="color:inherit">${Number(k.slice(5,7))}/${Number(k.slice(8))}</a></th>`).join('')}<th>출석</th><th>출석률</th></tr>`;
+  const body=d.members.map(m=>{
+    let n=0,att=0;
+    const cells=dates.map(k=>{const v=S.records[k][m.id];if(v){n++;if(v!=='A')att++}return `<td>${v?`<span class="mk ${v}" title="${LB[v]}">${MK[v]}</span>`:''}</td>`}).join('');
+    return `<tr><td class="n">${esc(m.name)}</td>${cells}<td class="r">${att}/${n}</td><td class="r">${n?Math.round(att/n*100)+'%':'–'}</td></tr>`;
+  }).join('');
+  const foot=`<tr><td class="n">출석 인원</td>${dates.map(k=>{const r=S.records[k];return `<td>${d.members.filter(m=>r[m.id]&&r[m.id]!=='A').length}</td>`}).join('')}<td></td><td></td></tr>`;
+  $('lTable').innerHTML=`<table><thead>${head}</thead><tbody>${body}</tbody><tfoot>${foot}</tfoot></table>`;
+}
+
+/* 부서·인원 */
+$('addDept').onclick=()=>{const v=$('newDept').value.trim();if(!v)return;const id=nid('d');S.depts.push({id,name:v,members:[]});$('newDept').value='';ui.dept=id;changed()};
+$('newDept').onkeydown=e=>{if(e.key==='Enter')$('addDept').click()};
+const armed=new Set();
+$('sList').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const d=S.depts.find(x=>x.id===b.dataset.d);if(!d)return;
+  if(b.dataset.act==='addm'){const inp=b.previousElementSibling;const v=inp.value.trim();if(!v)return;d.members.push({id:nid('m'),name:v});changed();setTimeout(()=>document.querySelector(`[data-addin="${d.id}"]`)?.focus(),0)}
+  if(b.dataset.act==='delm'){const k='m'+b.dataset.m;if(!armed.has(k)){armed.add(k);b.textContent='확인';setTimeout(()=>{armed.delete(k);b.textContent='삭제'},3000);return}d.members=d.members.filter(m=>m.id!==b.dataset.m);changed()}
+  if(b.dataset.act==='deld'){const k='d'+d.id;if(!armed.has(k)){armed.add(k);b.textContent='한 번 더';setTimeout(()=>{armed.delete(k);b.textContent='부서 삭제'},3000);return}S.depts=S.depts.filter(x=>x!==d);changed()}
+};
+$('sList').onkeydown=e=>{if(e.key==='Enter'&&e.target.dataset.addin)e.target.nextElementSibling.click()};
+$('sList').onchange=e=>{
+  const t=e.target,d=S.depts.find(x=>x.id===t.dataset.d);if(!d||!t.value.trim())return;
+  if(t.dataset.f==='dn')d.name=t.value.trim();
+  if(t.dataset.f==='mn'){const m=d.members.find(x=>x.id===t.dataset.m);if(m)m.name=t.value.trim()}
+  changed();
+};
+function renderSet(){
+  $('sList').innerHTML=S.depts.length?S.depts.map(d=>`<div class="card dept">
+    <div class="dh"><input type="text" data-d="${esc(d.id)}" data-f="dn" value="${esc(d.name)}" aria-label="부서 이름"><span style="color:var(--mute);font-size:14px;white-space:nowrap">${d.members.length}명</span><button class="btn del" data-d="${esc(d.id)}" data-act="deld">부서 삭제</button></div>
+    ${d.members.map(m=>`<div class="mrow"><input type="text" data-d="${esc(d.id)}" data-m="${esc(m.id)}" data-f="mn" value="${esc(m.name)}" aria-label="이름"><button class="btn del" data-d="${esc(d.id)}" data-m="${esc(m.id)}" data-act="delm">삭제</button></div>`).join('')}
+    <div class="add"><input type="text" data-addin="${esc(d.id)}" placeholder="이름 추가"><button class="btn pri" data-d="${esc(d.id)}" data-act="addm">추가</button></div>
+  </div>`).join(''):'<div class="empty">부서를 추가해 주세요.</div>';
+  renderBk();
+}
+
+function render(){
+  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===ui.tab));
+  for(const t of['check','log','set'])$('v-'+t).hidden=t!==ui.tab;
+  if(ui.tab==='check')renderCheck();
+  if(ui.tab==='log')renderLog();
+  if(ui.tab==='set')renderSet();
+}
+render();
+if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js').catch(()=>{})}
+}
+</script>
+</body>
+</html>
