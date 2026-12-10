@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>부서별 출석부</title>
-<meta name="claude:search" content="부서별로 인원과 체크 칸(수요·금요·주일예배, 심방, 교제 등)을 정하고 주마다 ○로 체크하는 출석부 앱입니다. 전체 담당과 부서 담당이 구글로 로그인해 각자 맡은 부서를 체크하면 기록이 한곳에 모이고, 부서별·월별 주간 기록표로 쌓입니다. 홈 화면에 추가해 앱처럼 쓸 수 있습니다.">
+<meta name="claude:search" content="부서별로 인원을 등록하고 날마다 이름을 눌러 ○로 출석을 체크하는 출석부 앱입니다. 전체 담당과 부서 담당이 구글로 로그인해 각자 맡은 부서를 체크하면 기록이 한곳에 모이고, 부서별 주간·월간 기록표와 출석률로 볼 수 있습니다. 홈 화면에 추가해 앱처럼 쓸 수 있습니다.">
 <meta name="theme-color" content="#1d2b57">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -76,21 +76,24 @@ input[type=date],input[type=month],input[type=text],select{background:var(--pape
 .wk{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;margin-bottom:12px}
 .wl{position:relative;text-align:center;background:var(--paper);border:1px solid var(--line);border-radius:10px;min-height:44px;display:grid;place-items:center;font-size:17px}
 .wl input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
-.stats{display:flex;gap:8px 18px;flex-wrap:wrap;font-size:14px;color:var(--mute);margin:0 2px 12px}
+.stats{display:flex;gap:8px 18px;flex-wrap:wrap;align-items:center;font-size:14px;color:var(--mute);margin:0 2px 12px}
 .stats b{color:var(--ink);font-size:18px;margin-left:4px}
-.ct td,.ct th{padding:4px}
-.ct td.no,.ct th.no{width:34px;color:var(--mute);font-size:13px}
-.ck{width:44px;height:44px;border:1px solid var(--line);border-radius:10px;background:transparent;font-size:20px;font-weight:800;color:var(--ok)}
-.ck.on{background:light-dark(#e6f0fd,#17304f);border-color:var(--ok)}
-.ct tfoot td{font-weight:600;color:var(--ink)}
+.stats .btn{margin-left:auto}
+.prow{display:grid;grid-template-columns:30px minmax(0,1fr) 52px;gap:8px;align-items:center;width:100%;border:0;border-top:1px solid var(--line);background:transparent;padding:6px 14px;text-align:left;min-height:56px}
+.prow:first-child{border-top:0}
+.prow .no{color:var(--mute);font-size:13px;text-align:right}
+.prow .nm{font-weight:600;font-size:17px}
+.prow .ck{width:44px;height:44px;border:1px solid var(--line);border-radius:50%;display:grid;place-items:center;font-size:20px;font-weight:800;color:var(--ok);justify-self:end}
+.prow[aria-pressed=true]{background:light-dark(#eef5ff,#15263d)}
+.prow[aria-pressed=true] .ck{border:2px solid var(--ok)}
 </style>
 <section id="v-check" hidden>
   <div class="chips" id="cDepts"></div>
-  <div class="wk"><button class="btn" id="wPrev" aria-label="지난주">‹</button><label class="wl"><b id="wLabel"></b><input type="date" id="cDate" aria-label="날짜로 주 고르기"></label><button class="btn" id="wNext" aria-label="다음 주">›</button></div>
+  <div class="wk"><button class="btn" id="dPrev" aria-label="전날">‹</button><label class="wl"><b id="dLabel"></b><input type="date" id="cDate" aria-label="날짜 고르기"></label><button class="btn" id="dNext" aria-label="다음 날">›</button></div>
   <div class="stats" id="cStats"></div>
-  <div class="card scroll" id="cList"></div>
-  <div class="bar" style="margin-top:12px"><button class="btn" id="clr">이번 주 비우기</button></div>
-  <p class="note">칸을 누르면 ○가 찍히고 바로 저장돼요. 다시 누르면 지워져요. 같은 부서를 다른 담당자가 체크해도 화면에 바로 반영돼요. 주는 월요일부터 일요일까지예요.</p>
+  <div class="card" id="cList"></div>
+  <div class="bar" style="margin-top:12px"><button class="btn" id="clr">이 날짜 비우기</button></div>
+  <p class="note">이름을 누르면 ○ 출석, 다시 누르면 지워져요. 누를 때마다 바로 저장되고, 같은 부서를 다른 담당자가 체크해도 화면에 바로 반영돼요.</p>
 </section>
 
 <style>
@@ -106,9 +109,11 @@ tfoot td{color:var(--mute);font-size:13px}
 .out{color:var(--mute);font-weight:400}
 </style>
 <section id="v-log" hidden>
-  <div class="bar"><select id="lDept" aria-label="부서" style="flex:1 1 140px"></select><select id="lCol" aria-label="칸" style="flex:1 1 140px"></select><span style="display:flex;gap:6px;flex:1 1 240px"><button class="btn" id="mPrev" aria-label="이전 달">‹</button><input type="month" id="lMonth" aria-label="월" style="flex:1"><button class="btn" id="mNext" aria-label="다음 달">›</button></span></div>
+  <div class="bar"><select id="lDept" aria-label="부서" style="flex:1 1 140px"></select><span class="sub" style="margin:0"><button class="chip" data-v="week" aria-pressed="true">주별</button><button class="chip" data-v="month" aria-pressed="false">월별</button></span></div>
+  <div class="wk"><button class="btn" id="pPrev" aria-label="이전">‹</button><div class="wl"><b id="pLabel"></b></div><button class="btn" id="pNext" aria-label="다음">›</button></div>
+  <div class="stats" id="lStats"></div>
   <div class="card scroll" id="lTable"></div>
-  <p class="note">그달에 시작하는 주(월요일 기준)를 보여 줘요. 칸 하나를 고르면 ○로, ‘모든 칸’이면 그 주에 찍힌 ○ 개수로 보여요. 주 날짜를 누르면 그 주 체크 화면으로 가서 고칠 수 있어요.</p>
+  <p class="note" id="lNote"></p>
 </section>
 
 <style>
@@ -138,7 +143,7 @@ tfoot td{color:var(--mute);font-size:13px}
   <div id="a-depts">
     <div class="bar"><input type="text" id="newDept" placeholder="새 부서 이름" style="flex:1"><button class="btn pri" id="addDept">부서 추가</button></div>
     <div id="sList"></div>
-    <p class="note">새 부서에는 수요예배·금요예배·주일예배 칸이 기본으로 들어가요. 칸과 인원은 빼도 지난 기록이 남고 언제든 되돌릴 수 있어요. 부서를 삭제하면 목록에서 사라지지만 기록 데이터는 지워지지 않아요.</p>
+    <p class="note">인원을 빼도 지난 출석 기록은 남고 언제든 되돌릴 수 있어요. 부서를 삭제하면 목록에서 사라지지만 기록 데이터는 지워지지 않아요.</p>
   </div>
   <div id="a-users" hidden>
     <p class="note" style="margin-top:0">출석부 주소로 들어와 구글 로그인하면 여기에 ‘승인 대기’로 나타나요. 등급을 정하고, 부서 담당이면 맡을 부서를 체크하세요. 바꾸는 즉시 저장돼요.</p>
@@ -180,7 +185,7 @@ const rid=()=>Math.random().toString(36).slice(2,10);
 const st=t=>$('st').textContent=t;
 
 let user=null,me=null,role=null,depts=[],marks={},unsub=null;
-let ui={tab:'check',sub:'depts',week:'',col:'',dept:'',month:today.slice(0,7)};
+let ui={tab:'check',sub:'depts',date:'',week:'',view:'',dept:'',month:today.slice(0,7)};
 try{const u=JSON.parse(localStorage.getItem('att-ui2')||'{}');Object.assign(ui,{dept:u.dept||'',tab:u.tab||'check'})}catch(e){}
 const saveUi=()=>{try{localStorage.setItem('att-ui2',JSON.stringify({dept:ui.dept,tab:ui.tab}))}catch(e){}};
 const isAdmin=()=>role==='owner'||role==='admin';
@@ -228,141 +233,125 @@ async function loadDepts(){
 /* ── 탭 ── */
 $('nav').onclick=e=>{const b=e.target.closest('[data-t]');if(b){ui.tab=b.dataset.t;saveUi();render()}};
 
-/* ── 주 계산 (월~일) ── */
+/* ── 날짜 계산 ── */
 const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const monday=s=>{const d=parse(s);d.setDate(d.getDate()-(d.getDay()+6)%7);return ymd(d)};
 const addDays=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return ymd(d)};
 const DOW='일월화수목금토';
 const md=s=>{const d=parse(s);return `${d.getMonth()+1}/${d.getDate()}(${DOW[d.getDay()]})`};
-const weekLabel=w=>md(w)+' ~ '+md(addDays(w,6));
-const DEFAULT_COLS=['수요예배','금요예배','주일예배'];
-const colsOf=d=>(d.cols||[]).filter(c=>c.active!==false);
 const live=d=>d.members.filter(m=>m.active!==false);
-ui.week=monday(today);
+const isOn=(r,mid)=>(r&&r.marks&&r.marks[mid])===true;
+ui.date=today;ui.view=ui.view||'week';ui.week=monday(today);
 
-/* ── 출석 체크 ── */
+/* ── 출석 체크 (매일) ── */
 function watch(){
-  const d=dept();const key=d?recId(d.id,ui.week):'';
+  const d=dept();const key=d?recId(d.id,ui.date):'';
   if(watch.key===key)return;watch.key=key;
   if(unsub){unsub();unsub=null}marks={};
   if(!d)return;
   unsub=onSnapshot(doc(db,'att_records',key),s=>{marks=(s.exists()&&s.data().marks)||{};if(ui.tab==='check')renderCheck()},e=>{console.error(e);st('불러오기 실패')});
 }
-async function setMarks(changes){ // changes: [[memberId,colId,bool]]
+async function setMarks(changes){ // [[memberId,bool]]
   const d=dept();if(!d)return;
-  const m={};
-  for(const[mid,cid,on]of changes){
-    marks[mid]=marks[mid]||{};if(on)marks[mid][cid]=true;else delete marks[mid][cid];
-    (m[mid]=m[mid]||{})[cid]=on?true:deleteField();
-  }
+  const m={};for(const[mid,on]of changes){if(on)marks[mid]=true;else delete marks[mid];m[mid]=on?true:deleteField()}
   renderCheck();st('저장 중…');
-  try{await setDoc(doc(db,'att_records',recId(d.id,ui.week)),{dept:d.id,date:ui.week,month:ui.week.slice(0,7),marks:m,updatedBy:user.uid,updatedAt:serverTimestamp()},{merge:true});st('저장됨')}
+  try{await setDoc(doc(db,'att_records',recId(d.id,ui.date)),{dept:d.id,date:ui.date,month:ui.date.slice(0,7),marks:m,updatedBy:user.uid,updatedAt:serverTimestamp()},{merge:true});st('저장됨')}
   catch(e){console.error(e);st('저장 실패 — 권한이나 연결을 확인해 주세요')}
 }
-$('cDate').onchange=e=>{if(e.target.value){ui.week=monday(e.target.value);render()}};
-$('wPrev').onclick=()=>{ui.week=addDays(ui.week,-7);render()};
-$('wNext').onclick=()=>{ui.week=addDays(ui.week,7);render()};
+$('cDate').onchange=e=>{if(e.target.value){ui.date=e.target.value;render()}};
+$('dPrev').onclick=()=>{ui.date=addDays(ui.date,-1);render()};
+$('dNext').onclick=()=>{ui.date=addDays(ui.date,1);render()};
 $('cDepts').onclick=e=>{const b=e.target.closest('[data-d]');if(b){ui.dept=b.dataset.d;saveUi();render()}};
-$('cList').onclick=e=>{
-  const b=e.target.closest('button[data-c]');
-  if(b){const on=!(marks[b.dataset.m]||{})[b.dataset.c];setMarks([[b.dataset.m,b.dataset.c,on]]);return}
-  const h=e.target.closest('button[data-all]');
-  if(h){const d=dept();const cid=h.dataset.all;const ms=live(d).filter(m=>!(marks[m.id]||{})[cid]);if(ms.length)setMarks(ms.map(m=>[m.id,cid,true]))}
-};
+$('cList').onclick=e=>{const b=e.target.closest('[data-m]');if(b)setMarks([[b.dataset.m,marks[b.dataset.m]!==true]])};
+$('cStats').onclick=e=>{if(!e.target.closest('#allP'))return;const d=dept();const ms=live(d).filter(m=>marks[m.id]!==true);if(ms.length)setMarks(ms.map(m=>[m.id,true]))};
 let clrArm=false;
 $('clr').onclick=()=>{
-  if(!clrArm){clrArm=true;$('clr').textContent='한 번 더 누르면 이번 주를 비워요';setTimeout(()=>{clrArm=false;$('clr').textContent='이번 주 비우기'},3000);return}
-  clrArm=false;$('clr').textContent='이번 주 비우기';
-  const c=[];for(const[mid,cs]of Object.entries(marks))for(const cid of Object.keys(cs||{}))c.push([mid,cid,false]);if(c.length)setMarks(c)};
+  if(!clrArm){clrArm=true;$('clr').textContent='한 번 더 누르면 비워요';setTimeout(()=>{clrArm=false;$('clr').textContent='이 날짜 비우기'},3000);return}
+  clrArm=false;$('clr').textContent='이 날짜 비우기';const c=Object.keys(marks).map(k=>[k,false]);if(c.length)setMarks(c)};
 
 function renderCheck(){
-  $('cDate').value=ui.week;$('wLabel').textContent=weekLabel(ui.week);
+  $('cDate').value=ui.date;$('dLabel').textContent=md(ui.date).replace('(',' (')+(ui.date===today?' · 오늘':'');
   $('cDepts').innerHTML=depts.map(d=>`<button class="chip" data-d="${esc(d.id)}" aria-pressed="${d.id===dept()?.id}">${esc(d.name)}</button>`).join('');
   const d=dept();
   if(!d){$('cList').innerHTML=`<div class="empty">${isAdmin()?'‘관리’ 탭에서 부서를 먼저 추가해 주세요.':'맡은 부서가 아직 없어요. 전체 담당자에게 부서 지정을 요청해 주세요.'}</div>`;$('cStats').innerHTML='';return}
-  const list=live(d),cols=colsOf(d);
-  if(!list.length||!cols.length){$('cList').innerHTML=`<div class="empty">${!list.length?'이 부서에 인원이 없어요.':'이 부서에 체크할 칸이 없어요.'}${isAdmin()?' ‘관리’ 탭에서 추가해 주세요.':''}</div>`;$('cStats').innerHTML=`<span>재적<b>${list.length}</b></span>`;return}
-  const cnt=c=>list.filter(m=>(marks[m.id]||{})[c.id]).length;
-  $('cList').innerHTML=`<table class="ct"><thead><tr><th class="no">번호</th><th class="n">이름</th>${cols.map(c=>`<th>${esc(c.name)}</th>`).join('')}</tr></thead><tbody>${
-    list.map((m,i)=>`<tr><td class="no">${i+1}</td><td class="n">${esc(m.name)}</td>${cols.map(c=>{const on=!!(marks[m.id]||{})[c.id];return `<td><button class="ck${on?' on':''}" data-m="${esc(m.id)}" data-c="${esc(c.id)}" aria-pressed="${on}" aria-label="${esc(m.name)} ${esc(c.name)}">${on?'○':''}</button></td>`}).join('')}</tr>`).join('')
-  }</tbody><tfoot><tr><td class="no"></td><td class="n">합계</td>${cols.map(c=>`<td>${cnt(c)}</td>`).join('')}</tr><tr><td class="no"></td><td class="n" style="font-weight:400;color:var(--mute)">전원 ○</td>${cols.map(c=>`<td><button class="btn" style="min-height:36px;padding:4px 8px;font-size:13px" data-all="${esc(c.id)}">전원</button></td>`).join('')}</tr></tfoot></table>`;
-  $('cStats').innerHTML=`<span>재적<b>${list.length}</b></span>`+cols.map(c=>`<span>${esc(c.name)}<b>${cnt(c)}</b></span>`).join('');
+  const list=live(d);
+  if(!list.length){$('cList').innerHTML=`<div class="empty">이 부서에 인원이 없어요.${isAdmin()?' ‘관리’ 탭에서 추가해 주세요.':''}</div>`;$('cStats').innerHTML='';return}
+  const n=list.filter(m=>marks[m.id]===true).length;
+  $('cStats').innerHTML=`<span>재적<b>${list.length}</b></span><span>출석<b>${n}</b></span><span>미출석<b>${list.length-n}</b></span><button class="btn" id="allP">전원 출석</button>`;
+  $('cList').innerHTML=list.map((m,i)=>{const on=marks[m.id]===true;return `<button class="prow" data-m="${esc(m.id)}" aria-pressed="${on}"><span class="no">${i+1}</span><span class="nm">${esc(m.name)}</span><span class="ck">${on?'○':''}</span></button>`}).join('');
 }
 
-/* ── 출석 기록 ── */
-$('lDept').onchange=e=>{ui.dept=e.target.value;ui.col='';saveUi();render()};
-$('lCol').onchange=e=>{ui.col=e.target.value;render()};
-$('lMonth').onchange=e=>{if(e.target.value)ui.month=e.target.value;render()};
-const shift=n=>{let[y,m]=ui.month.split('-').map(Number);m+=n;if(m<1){m=12;y--}if(m>12){m=1;y++}ui.month=y+'-'+pad(m);render()};
-$('mPrev').onclick=()=>shift(-1);$('mNext').onclick=()=>shift(1);
-$('lTable').onclick=e=>{const a=e.target.closest('[data-go]');if(a){e.preventDefault();ui.week=a.dataset.go;ui.tab='check';saveUi();render();scrollTo(0,0)}};
+/* ── 출석 기록 (주별·월별) ── */
+$('lDept').onchange=e=>{ui.dept=e.target.value;saveUi();render()};
+document.querySelector('#v-log .sub').onclick=e=>{const b=e.target.closest('[data-v]');if(b){ui.view=b.dataset.v;render()}};
+const step=n=>{if(ui.view==='week')ui.week=addDays(ui.week,7*n);else{let[y,m]=ui.month.split('-').map(Number);m+=n;if(m<1){m=12;y--}if(m>12){m=1;y++}ui.month=y+'-'+pad(m)}render()};
+$('pPrev').onclick=()=>step(-1);$('pNext').onclick=()=>step(1);
+$('lTable').onclick=e=>{const a=e.target.closest('[data-go]');if(a){e.preventDefault();ui.date=a.dataset.go;ui.tab='check';saveUi();render();scrollTo(0,0)}};
 
 async function renderLog(){
+  document.querySelectorAll('#v-log .sub [data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===ui.view));
   $('lDept').innerHTML=depts.map(d=>`<option value="${esc(d.id)}"${d.id===dept()?.id?' selected':''}>${esc(d.name)}</option>`).join('');
-  $('lMonth').value=ui.month;
-  const d=dept();
-  if(!d){$('lCol').innerHTML='';$('lTable').innerHTML='<div class="empty">볼 수 있는 부서가 없어요.</div>';return}
-  const allCols=d.cols||[];
-  const col=allCols.find(c=>c.id===ui.col)||null;
-  $('lCol').innerHTML=`<option value="">모든 칸</option>`+allCols.map(c=>`<option value="${esc(c.id)}"${col&&c.id===col.id?' selected':''}>${esc(c.name)}${c.active===false?' (뺀 칸)':''}</option>`).join('');
-  const want=d.id+'|'+ui.month;renderLog.want=want;
+  const d=dept(),wk=ui.view==='week';
+  let days,label;
+  if(wk){days=[...Array(7)].map((_,i)=>addDays(ui.week,i));label=md(days[0])+' ~ '+md(days[6])}
+  else{const[y,m]=ui.month.split('-').map(Number);const n=new Date(y,m,0).getDate();days=[...Array(n)].map((_,i)=>ui.month+'-'+pad(i+1));label=`${y}년 ${m}월`}
+  $('pLabel').textContent=label;
+  $('lNote').textContent=wk?'○ 출석 · 빈칸은 출석 기록 없음. 날짜를 누르면 그날 체크 화면으로 가서 고칠 수 있어요.':'체크한 날만 열로 보여 줘요. 출석률은 체크한 날 가운데 출석한 날의 비율이에요. 날짜를 누르면 그날 체크 화면으로 가요.';
+  if(!d){$('lStats').innerHTML='';$('lTable').innerHTML='<div class="empty">볼 수 있는 부서가 없어요.</div>';return}
+  const want=[d.id,ui.view,label].join('|');renderLog.want=want;
   $('lTable').innerHTML='<div class="empty">불러오는 중…</div>';
-  let recs=[];
-  try{const s=await getDocs(query(collection(db,'att_records'),where('dept','==',d.id),where('month','==',ui.month)));recs=s.docs.map(x=>x.data())}
+  const months=[...new Set([days[0].slice(0,7),days[days.length-1].slice(0,7)])];
+  const by={};
+  try{for(const mo of months){const s=await getDocs(query(collection(db,'att_records'),where('dept','==',d.id),where('month','==',mo)));s.docs.forEach(x=>{const r=x.data();if(r.date)by[r.date]=r})}}
   catch(e){console.error(e);if(renderLog.want===want)$('lTable').innerHTML='<div class="empty">기록을 불러오지 못했어요.</div>';return}
   if(renderLog.want!==want)return;
-  const has=(r,mid)=>{const x=(r.marks||{})[mid]||{};return col?(x[col.id]?1:0):Object.values(x).filter(Boolean).length};
-  recs=recs.filter(r=>r.marks&&Object.values(r.marks).some(x=>x&&Object.keys(x).length)).sort((a,b)=>a.date<b.date?-1:1);
-  if(!recs.length){$('lTable').innerHTML=`<div class="empty">${esc(ui.month.replace('-','년 '))}월에 시작하는 주에 ${esc(d.name)} 기록이 없어요.</div>`;return}
-  const rows=d.members.filter(m=>m.active!==false||recs.some(r=>has(r,m.id)));
-  const head=`<tr><th class="n">이름</th>${recs.map(r=>`<th><a href="#" data-go="${esc(r.date)}" style="color:inherit">${md(r.date).replace(/\(.\)/,'')}~</a></th>`).join('')}<th>${col?'횟수':'합계'}</th></tr>`;
-  const body=rows.map(m=>{let t=0;
-    const cells=recs.map(r=>{const n=has(r,m.id);t+=n;return `<td>${col?(n?'<span class="mk P">○</span>':''):(n||'')}</td>`}).join('');
-    return `<tr><td class="n${m.active===false?' out':''}">${esc(m.name)}</td>${cells}<td class="r">${col?`${t}/${recs.length}`:t}</td></tr>`}).join('');
-  const foot=`<tr><td class="n">${col?'○ 인원':'○ 합계'}</td>${recs.map(r=>`<td>${rows.reduce((s,m)=>s+(col?(has(r,m.id)?1:0):has(r,m.id)),0)}</td>`).join('')}<td></td></tr>`;
+  const checked=days.filter(k=>by[k]&&Object.values(by[k].marks||{}).some(v=>v===true));
+  const cols=wk?days:checked;
+  const rows=d.members.filter(m=>m.active!==false||checked.some(k=>isOn(by[k],m.id)));
+  const total=checked.reduce((s,k)=>s+rows.filter(m=>isOn(by[k],m.id)).length,0);
+  $('lStats').innerHTML=`<span>재적<b>${live(d).length}</b></span><span>체크한 날<b>${checked.length}</b></span><span>연인원<b>${total}</b></span>${checked.length?`<span>하루 평균<b>${(total/checked.length).toFixed(1)}</b></span>`:''}`;
+  if(!checked.length){$('lTable').innerHTML=`<div class="empty">${esc(label)} 동안 ${esc(d.name)} 출석 기록이 없어요.</div>`;return}
+  const th=k=>{const dd=parse(k);return `<th><a href="#" data-go="${k}" style="color:inherit">${wk?`${dd.getMonth()+1}/${dd.getDate()}<br>${DOW[dd.getDay()]}`:`${dd.getDate()}<br>${DOW[dd.getDay()]}`}</a></th>`};
+  const head=`<tr><th class="n">이름</th>${cols.map(th).join('')}<th>출석</th>${wk?'':'<th>출석률</th>'}</tr>`;
+  const body=rows.map(m=>{const c=checked.filter(k=>isOn(by[k],m.id)).length;
+    return `<tr><td class="n${m.active===false?' out':''}">${esc(m.name)}</td>${cols.map(k=>`<td>${isOn(by[k],m.id)?'<span class="mk P">○</span>':''}</td>`).join('')}<td class="r">${c}</td>${wk?'':`<td class="r">${Math.round(c/checked.length*100)}%</td>`}</tr>`}).join('');
+  const foot=`<tr><td class="n">출석 인원</td>${cols.map(k=>`<td>${by[k]?rows.filter(m=>isOn(by[k],m.id)).length:''}</td>`).join('')}<td class="r">${total}</td>${wk?'':'<td></td>'}</tr>`;
   $('lTable').innerHTML=`<table><thead>${head}</thead><tbody>${body}</tbody><tfoot>${foot}</tfoot></table>`;
 }
 
 /* ── 관리: 부서·인원 ── */
-document.querySelector('.sub').onclick=e=>{const b=e.target.closest('[data-s]');if(b){ui.sub=b.dataset.s;renderAdmin()}};
+document.querySelector('#v-admin .sub').onclick=e=>{const b=e.target.closest('[data-s]');if(b){ui.sub=b.dataset.s;renderAdmin()}};
 async function saveDept(d,patch){st('저장 중…');try{await updateDoc(doc(db,'att_depts',d.id),patch);Object.assign(d,patch);st('저장됨')}catch(e){console.error(e);st('저장 실패')}renderAdmin()}
 $('addDept').onclick=async()=>{const v=$('newDept').value.trim();if(!v)return;
-  try{const data={name:v,order:Date.now(),members:[],cols:DEFAULT_COLS.map(n=>({id:rid(),name:n}))};const r=await addDoc(collection(db,'att_depts'),data);depts.push({id:r.id,...data});ui.dept=r.id;$('newDept').value='';st('저장됨')}catch(e){console.error(e);st('부서 추가 실패')}renderAdmin()};
+  try{const data={name:v,order:Date.now(),members:[]};const r=await addDoc(collection(db,'att_depts'),data);depts.push({id:r.id,...data});ui.dept=r.id;$('newDept').value='';st('저장됨')}catch(e){console.error(e);st('부서 추가 실패')}renderAdmin()};
 $('newDept').onkeydown=e=>{if(e.key==='Enter')$('addDept').click()};
 const armed=new Set();
 function arm(b,k,txt,orig){if(armed.has(k))return true;armed.add(k);b.textContent=txt;setTimeout(()=>{armed.delete(k);b.textContent=orig},3000);return false}
 $('sList').onclick=async e=>{
   const b=e.target.closest('button');if(!b)return;const d=depts.find(x=>x.id===b.dataset.d);if(!d)return;
   const a=b.dataset.act;
-  if(a==='addm'||a==='addc'){const inp=b.previousElementSibling,v=inp.value.trim();if(!v)return;
-    if(a==='addm')await saveDept(d,{members:[...d.members,...v.split(/[,，\n]+/).map(x=>x.trim()).filter(Boolean).map(n=>({id:rid(),name:n}))]});else await saveDept(d,{cols:[...(d.cols||[]),{id:rid(),name:v}]});
-    document.querySelector(`[data-addin="${a}-${d.id}"]`)?.focus()}
+  if(a==='addm'){const inp=b.previousElementSibling,v=inp.value.trim();if(!v)return;
+    await saveDept(d,{members:[...d.members,...v.split(/[,，\n]+/).map(x=>x.trim()).filter(Boolean).map(n=>({id:rid(),name:n}))]});
+    document.querySelector(`[data-addin="${d.id}"]`)?.focus()}
   if(a==='delm'){if(!arm(b,'m'+b.dataset.m,'확인','빼기'))return;await saveDept(d,{members:d.members.map(m=>m.id===b.dataset.m?{...m,active:false}:m)})}
   if(a==='back')await saveDept(d,{members:d.members.map(m=>m.id===b.dataset.m?{id:m.id,name:m.name}:m)});
-  if(a==='delc'){if(!arm(b,'c'+b.dataset.c,'확인','빼기'))return;await saveDept(d,{cols:d.cols.map(c=>c.id===b.dataset.c?{...c,active:false}:c)})}
-  if(a==='backc')await saveDept(d,{cols:d.cols.map(c=>c.id===b.dataset.c?{id:c.id,name:c.name}:c)});
-  if(a==='up'||a==='down'){const i=d.members.findIndex(m=>m.id===b.dataset.m),j=a==='up'?i-1:i+1;if(i<0||j<0||j>=d.members.length)return;const ms=[...d.members];[ms[i],ms[j]]=[ms[j],ms[i]];await saveDept(d,{members:ms})}
+  if(a==='up'){const vis=d.members.filter(m=>m.active!==false);const k=vis.findIndex(m=>m.id===b.dataset.m);if(k<1)return;
+    const i=d.members.indexOf(vis[k]),j=d.members.indexOf(vis[k-1]);const ms=[...d.members];[ms[i],ms[j]]=[ms[j],ms[i]];await saveDept(d,{members:ms})}
   if(a==='deld'){if(!arm(b,'d'+d.id,'한 번 더','부서 삭제'))return;
     try{await deleteDoc(doc(db,'att_depts',d.id));depts=depts.filter(x=>x!==d);st('삭제됨')}catch(err){st('삭제 실패')}renderAdmin()}
 };
 $('sList').onkeydown=e=>{if(e.key==='Enter'&&e.target.dataset.addin)e.target.nextElementSibling.click()};
 $('sList').onchange=e=>{const t=e.target,d=depts.find(x=>x.id===t.dataset.d),v=t.value.trim();if(!d||!v)return;
   if(t.dataset.f==='dn')saveDept(d,{name:v});
-  if(t.dataset.f==='mn')saveDept(d,{members:d.members.map(m=>m.id===t.dataset.m?{...m,name:v}:m)});
-  if(t.dataset.f==='cn')saveDept(d,{cols:d.cols.map(c=>c.id===t.dataset.c?{...c,name:v}:c)})};
+  if(t.dataset.f==='mn')saveDept(d,{members:d.members.map(m=>m.id===t.dataset.m?{...m,name:v}:m)})};
 function renderDepts(){
   const out=m=>m.active===false;
-  $('sList').innerHTML=depts.length?depts.map(d=>{const cols=d.cols||[];return `<div class="card dept">
+  $('sList').innerHTML=depts.length?depts.map(d=>`<div class="card dept">
     <div class="dh"><input type="text" data-d="${esc(d.id)}" data-f="dn" value="${esc(d.name)}" aria-label="부서 이름"><span style="color:var(--mute);font-size:14px;white-space:nowrap">재적 ${d.members.filter(m=>!out(m)).length}명</span><button class="btn del" data-d="${esc(d.id)}" data-act="deld">부서 삭제</button></div>
-    <div class="lbl">체크 칸 (예배·기본출석·심방·교제 등)</div>
-    ${cols.filter(c=>!out(c)).map(c=>`<div class="mrow"><input type="text" data-d="${esc(d.id)}" data-c="${esc(c.id)}" data-f="cn" value="${esc(c.name)}" aria-label="칸 이름"><button class="btn del" data-d="${esc(d.id)}" data-c="${esc(c.id)}" data-act="delc">빼기</button></div>`).join('')}
-    ${cols.filter(out).map(c=>`<div class="mrow"><span class="out" style="flex:1">${esc(c.name)} (뺀 칸)</span><button class="btn" data-d="${esc(d.id)}" data-c="${esc(c.id)}" data-act="backc">되돌리기</button></div>`).join('')}
-    <div class="add"><input type="text" data-addin="addc-${esc(d.id)}" placeholder="칸 추가 (예: 기본출석)"><button class="btn pri" data-d="${esc(d.id)}" data-act="addc">추가</button></div>
-    <div class="lbl">인원</div>
-    ${d.members.filter(m=>!out(m)).map((m,i,arr)=>`<div class="mrow"><span class="no">${i+1}</span><input type="text" data-d="${esc(d.id)}" data-m="${esc(m.id)}" data-f="mn" value="${esc(m.name)}" aria-label="이름"><button class="btn mv" data-d="${esc(d.id)}" data-m="${esc(m.id)}" data-act="up" aria-label="위로"${i?'':' disabled'}>↑</button><button class="btn del" data-d="${esc(d.id)}" data-m="${esc(m.id)}" data-act="delm">빼기</button></div>`).join('')}
+    ${d.members.filter(m=>!out(m)).map((m,i)=>`<div class="mrow"><span class="no">${i+1}</span><input type="text" data-d="${esc(d.id)}" data-m="${esc(m.id)}" data-f="mn" value="${esc(m.name)}" aria-label="이름"><button class="btn mv" data-d="${esc(d.id)}" data-m="${esc(m.id)}" data-act="up" aria-label="위로"${i?'':' disabled'}>↑</button><button class="btn del" data-d="${esc(d.id)}" data-m="${esc(m.id)}" data-act="delm">빼기</button></div>`).join('')}
     ${d.members.filter(out).map(m=>`<div class="mrow"><span class="out" style="flex:1">${esc(m.name)} (뺀 인원)</span><button class="btn" data-d="${esc(d.id)}" data-m="${esc(m.id)}" data-act="back">되돌리기</button></div>`).join('')}
-    <div class="add"><input type="text" data-addin="addm-${esc(d.id)}" placeholder="이름 추가 (쉼표로 여러 명: 박노정, 송순남)"><button class="btn pri" data-d="${esc(d.id)}" data-act="addm">추가</button></div>
-  </div>`}).join(''):'<div class="card"><div class="empty">부서를 추가해 주세요.</div></div>';
+    <div class="add"><input type="text" data-addin="${esc(d.id)}" placeholder="이름 추가 (쉼표로 여러 명: 박노정, 송순남)"><button class="btn pri" data-d="${esc(d.id)}" data-act="addm">추가</button></div>
+  </div>`).join(''):'<div class="card"><div class="empty">부서를 추가해 주세요.</div></div>';
 }
 
 /* ── 관리: 담당자 ── */
@@ -398,7 +387,7 @@ $('bk').onclick=async()=>{
   st('백업 준비 중…');
   try{
     const s=await getDocs(collection(db,'att_records'));
-    const data={depts:depts.map(d=>({id:d.id,name:d.name,cols:d.cols||[],members:d.members})),records:s.docs.map(x=>({id:x.id,...x.data(),updatedAt:null})),exportedAt:new Date().toISOString()};
+    const data={depts:depts.map(d=>({id:d.id,name:d.name,members:d.members})),records:s.docs.map(x=>({id:x.id,...x.data(),updatedAt:null})),exportedAt:new Date().toISOString()};
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:'application/json'}));a.download='출석부-전체백업-'+today+'.json';
     document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);st('백업 저장됨');
   }catch(e){console.error(e);st('백업 실패')}
