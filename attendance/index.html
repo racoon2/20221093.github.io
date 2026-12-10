@@ -116,12 +116,18 @@ td.r{text-align:right;font-variant-numeric:tabular-nums;padding-right:14px}
 .mk.P{border:2px solid var(--ok);color:var(--ok)}.mk.L{border:2px solid var(--amber);color:var(--amber)}.mk.A{border:2px solid var(--red);color:var(--red)}
 tfoot td{color:var(--mute);font-size:13px}
 .out{color:var(--mute);font-weight:400}
+.lday{margin:18px 2px 8px;font-weight:800;font-size:16px}.lday:first-child{margin-top:0}.lday a{color:inherit;text-decoration:none}
+.lrow{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:8px}
+.lh{display:flex;align-items:baseline;gap:8px}.lh b{flex:1;font-size:16px}.lh span{color:var(--mute);font-size:14px;white-space:nowrap}
+.lnames{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.nm-on{background:light-dark(#e6f0fd,#17304f);color:light-dark(#0c447c,#b5d4f4);border-radius:99px;padding:4px 12px;font-size:15px;font-weight:600}
+.lmiss{margin-top:8px;font-size:13px;color:var(--mute)}
 </style>
 <section id="v-log" hidden>
   <div class="bar"><select id="lDept" aria-label="부서" style="flex:1 1 140px"></select><span class="sub" style="margin:0"><button class="chip" data-v="week" aria-pressed="true">주별</button><button class="chip" data-v="month" aria-pressed="false">월별</button></span></div>
   <div class="wk"><button class="btn" id="pPrev" aria-label="이전">‹</button><div class="wl"><b id="pLabel"></b></div><button class="btn" id="pNext" aria-label="다음">›</button></div>
   <div class="stats" id="lStats"></div>
-  <div class="card scroll" id="lTable"></div>
+  <div id="lTable"></div>
   <p class="note" id="lNote"></p>
 </section>
 
@@ -292,41 +298,44 @@ function renderCheck(){
 }
 
 /* ── 출석 기록 (주별·월별) ── */
-$('lDept').onchange=e=>{ui.dept=e.target.value;saveUi();render()};
+$('lDept').onchange=e=>{ui.logDept=e.target.value;render()};
 document.querySelector('#v-log .sub').onclick=e=>{const b=e.target.closest('[data-v]');if(b){ui.view=b.dataset.v;render()}};
 const step=n=>{if(ui.view==='week')ui.week=addDays(ui.week,7*n);else{let[y,m]=ui.month.split('-').map(Number);m+=n;if(m<1){m=12;y--}if(m>12){m=1;y++}ui.month=y+'-'+pad(m)}render()};
 $('pPrev').onclick=()=>step(-1);$('pNext').onclick=()=>step(1);
-$('lTable').onclick=e=>{const a=e.target.closest('[data-go]');if(a){e.preventDefault();ui.date=a.dataset.go;ui.tab='check';saveUi();render();scrollTo(0,0)}};
+$('lTable').onclick=e=>{const a=e.target.closest('[data-go]');if(a){e.preventDefault();if(a.dataset.d)ui.dept=a.dataset.d;ui.date=a.dataset.go;ui.tab='check';saveUi();render();scrollTo(0,0)}};
 
 async function renderLog(){
   document.querySelectorAll('#v-log .sub [data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===ui.view));
-  $('lDept').innerHTML=depts.map(d=>`<option value="${esc(d.id)}"${d.id===dept()?.id?' selected':''}>${esc(d.name)}</option>`).join('');
-  const d=dept(),wk=ui.view==='week';
+  if(ui.logDept===undefined)ui.logDept='';
+  $('lDept').innerHTML=`<option value="">전체 부서</option>`+depts.map(d=>`<option value="${esc(d.id)}"${d.id===ui.logDept?' selected':''}>${esc(d.name)}</option>`).join('');
+  const wk=ui.view==='week';
   let days,label;
   if(wk){days=[...Array(7)].map((_,i)=>addDays(ui.week,i));label=md(days[0])+' ~ '+md(days[6])}
   else{const[y,m]=ui.month.split('-').map(Number);const n=new Date(y,m,0).getDate();days=[...Array(n)].map((_,i)=>ui.month+'-'+pad(i+1));label=`${y}년 ${m}월`}
   $('pLabel').textContent=label;
-  $('lNote').textContent=wk?'○ 출석 · 빈칸은 출석 기록 없음. 날짜를 누르면 그날 체크 화면으로 가서 고칠 수 있어요.':'체크한 날만 열로 보여 줘요. 출석률은 체크한 날 가운데 출석한 날의 비율이에요. 날짜를 누르면 그날 체크 화면으로 가요.';
-  if(!d){$('lStats').innerHTML='';$('lTable').innerHTML='<div class="empty">볼 수 있는 부서가 없어요.</div>';return}
-  const want=[d.id,ui.view,label].join('|');renderLog.want=want;
+  $('lNote').textContent='최근 날짜부터 보여 줘요. 날짜를 누르면 그날 체크 화면으로 가서 고칠 수 있어요.';
+  const ds=ui.logDept?depts.filter(d=>d.id===ui.logDept):depts;
+  if(!ds.length){$('lStats').innerHTML='';$('lTable').innerHTML='<div class="empty">볼 수 있는 부서가 없어요.</div>';return}
+  const want=[ui.logDept,ui.view,label].join('|');renderLog.want=want;
   $('lTable').innerHTML='<div class="empty">불러오는 중…</div>';
   const months=[...new Set([days[0].slice(0,7),days[days.length-1].slice(0,7)])];
-  const by={};
-  try{for(const mo of months){const s=await getDocs(query(collection(db,'att_records'),where('dept','==',d.id),where('month','==',mo)));s.docs.forEach(x=>{const r=x.data();if(r.date)by[r.date]=r})}}
+  const inRange=new Set(days);const recs=[];
+  try{await Promise.all(ds.flatMap(d=>months.map(async mo=>{const s=await getDocs(query(collection(db,'att_records'),where('dept','==',d.id),where('month','==',mo)));s.docs.forEach(x=>{const r=x.data();if(r.date&&inRange.has(r.date))recs.push({...r,d})})})))}
   catch(e){console.error(e);if(renderLog.want===want)$('lTable').innerHTML='<div class="empty">기록을 불러오지 못했어요.</div>';return}
   if(renderLog.want!==want)return;
-  const checked=days.filter(k=>by[k]&&Object.values(by[k].marks||{}).some(v=>v===true));
-  const cols=wk?days:checked;
-  const rows=d.members.filter(m=>m.active!==false||checked.some(k=>isOn(by[k],m.id)));
-  const total=checked.reduce((s,k)=>s+rows.filter(m=>isOn(by[k],m.id)).length,0);
-  $('lStats').innerHTML=`<span>재적<b>${live(d).length}</b></span><span>체크한 날<b>${checked.length}</b></span><span>연인원<b>${total}</b></span>${checked.length?`<span>하루 평균<b>${(total/checked.length).toFixed(1)}</b></span>`:''}`;
-  if(!checked.length){$('lTable').innerHTML=`<div class="empty">${esc(label)} 동안 ${esc(d.name)} 출석 기록이 없어요.</div>`;return}
-  const th=k=>{const dd=parse(k);return `<th><a href="#" data-go="${k}" style="color:inherit">${wk?`${dd.getMonth()+1}/${dd.getDate()}<br>${DOW[dd.getDay()]}`:`${dd.getDate()}<br>${DOW[dd.getDay()]}`}</a></th>`};
-  const head=`<tr><th class="n">이름</th>${cols.map(th).join('')}<th>출석</th>${wk?'':'<th>출석률</th>'}</tr>`;
-  const body=rows.map(m=>{const c=checked.filter(k=>isOn(by[k],m.id)).length;
-    return `<tr><td class="n${m.active===false?' out':''}">${esc(m.name)}</td>${cols.map(k=>`<td>${isOn(by[k],m.id)?'<span class="mk P">○</span>':''}</td>`).join('')}<td class="r">${c}</td>${wk?'':`<td class="r">${Math.round(c/checked.length*100)}%</td>`}</tr>`}).join('');
-  const foot=`<tr><td class="n">출석 인원</td>${cols.map(k=>`<td>${by[k]?rows.filter(m=>isOn(by[k],m.id)).length:''}</td>`).join('')}<td class="r">${total}</td>${wk?'':'<td></td>'}</tr>`;
-  $('lTable').innerHTML=`<table><thead>${head}</thead><tbody>${body}</tbody><tfoot>${foot}</tfoot></table>`;
+  const items=recs.map(r=>{const mem=r.d.members;const came=mem.filter(m=>isOn(r,m.id));const miss=mem.filter(m=>m.active!==false&&!isOn(r,m.id));return {r,came,miss}}).filter(x=>x.came.length);
+  items.sort((a,b)=>a.r.date<b.r.date?1:a.r.date>b.r.date?-1:(a.r.d.order||0)-(b.r.d.order||0));
+  const total=items.reduce((s,x)=>s+x.came.length,0),dates=new Set(items.map(x=>x.r.date)).size;
+  $('lStats').innerHTML=`<span>출석한 날<b>${dates}</b></span><span>연인원<b>${total}</b></span>${dates?`<span>하루 평균<b>${(total/dates).toFixed(1)}</b></span>`:''}`;
+  if(!items.length){$('lTable').innerHTML=`<div class="empty">${esc(label)} 동안 출석 기록이 없어요.</div>`;return}
+  let html='',last='';
+  for(const {r,came,miss} of items){
+    if(r.date!==last){last=r.date;html+=`<div class="lday"><a href="#" data-go="${esc(r.date)}">${md(r.date).replace('(',' (')}${r.date===today?' · 오늘':''}</a></div>`}
+    html+=`<div class="lrow"><div class="lh"><b><a href="#" data-go="${esc(r.date)}" data-d="${esc(r.d.id)}" style="color:inherit;text-decoration:none">${esc(r.d.name)}</a></b><span>출석 ${came.length} / ${came.length+miss.length}명</span></div>
+      <div class="lnames">${came.map(m=>`<span class="nm-on">${esc(m.name)}</span>`).join('')}</div>
+      ${miss.length?`<div class="lmiss">안 온 사람: ${miss.map(m=>esc(m.name)).join(', ')}</div>`:''}</div>`;
+  }
+  $('lTable').innerHTML=html;
 }
 
 /* ── 관리: 부서·인원 ── */
