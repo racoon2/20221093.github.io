@@ -17,9 +17,9 @@
 /* VOICE: 차분하고 실용적인 출석부, 매주 손에 쥐고 쓰는 도구
    IDEA: 종이 출석부 — 이름 줄 옆에 도장 찍는 칸
    PICTURE: 체크 목록 자체가 첫 화면, 기록표는 ○△× 도장 격자
-   COLOUR and TYPE: 잉크 남색 띠 + 흰 종이, 도장 빨강 강조 / Gothic A1
-   LAYOUT: 상단 탭 → 날짜·부서 → 이름 줄, 모바일 한 열 */
-:root{color-scheme:light dark;--bg:light-dark(#f4f5f8,#0f1420);--paper:light-dark(#ffffff,#18202f);--ink:light-dark(#17203a,#e8ebf3);--mute:light-dark(#5d6680,#98a2ba);--line:light-dark(#e2e5ee,#2a3346);--soft:light-dark(#eef0f6,#202a3d);--navy:#1d2b57;--red:#d93a2b;--amber:#d98a12;--ok:#1d6fd9}
+   COLOUR and TYPE: 하늘빛 파스텔 바탕 + 흰 둥근 카드, 출석 초록·결석 빨강 / Gothic A1
+   LAYOUT: 상단 제목 → 날짜·부서 → 이름 줄, 메뉴는 화면 아래 떠 있는 둥근 막대 */
+:root{color-scheme:light dark;--bg:light-dark(#eef5fd,#0e1726);--paper:light-dark(#ffffff,#172235);--ink:light-dark(#042c53,#e3eefb);--mute:light-dark(#5b7fa6,#8fadcf);--line:light-dark(#d9e8f8,#243450);--soft:light-dark(#e6f1fb,#1c2c45);--navy:light-dark(#2f7fd3,#5aa0ea);--sky:light-dark(#85b7eb,#3c78b8);--red:light-dark(#e24b4a,#f07474);--green:light-dark(#1d9e75,#3fc496);--amber:#d98a12;--ok:#378add}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Gothic A1",system-ui,sans-serif;overflow-x:clip}
@@ -32,29 +32,32 @@ button{cursor:pointer}
 </head>
 <body>
 <style>
-header{background:var(--navy);color:#fff;padding:16px max(4vw,16px) 0}
-.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;max-width:900px;margin:auto;padding-bottom:14px}
-h1{font-size:24px;line-height:1.1;margin:0;font-weight:800;flex:1}
-#st{font-size:13px;opacity:.85;white-space:nowrap}
-.who{display:flex;align-items:center;gap:8px;font-size:14px}
-.who button{background:transparent;border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:8px;padding:6px 10px;font-size:13px}
-nav{display:flex;gap:4px;max-width:900px;margin:0 auto}
-nav button{flex:1;border:0;background:transparent;color:#fff;opacity:.7;padding:12px 6px;font-weight:600;border-radius:12px 12px 0 0;min-height:44px}
-nav button[aria-selected=true]{background:var(--bg);color:var(--ink);opacity:1}
-main{max-width:900px;margin:auto;padding:18px max(4vw,16px) 60px}
+header{padding:18px max(4vw,16px) 6px}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;max-width:900px;margin:auto}
+.brand{flex:1}.brand small{display:block;font-size:12px;color:var(--navy);font-weight:600}
+h1{font-size:24px;line-height:1.15;margin:0;font-weight:800;color:var(--ink)}
+#st{font-size:12px;color:var(--mute);white-space:nowrap}
+.who{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink)}
+.who button{background:var(--paper);border:1px solid var(--line);color:var(--ink);border-radius:99px;padding:6px 12px;font-size:13px}
+nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));width:min(92vw,460px);display:flex;gap:4px;padding:6px;background:var(--paper);border:1px solid var(--line);border-radius:24px;box-shadow:0 6px 24px light-dark(rgba(47,127,211,.16),rgba(0,0,0,.4));z-index:10}
+nav button{flex:1;border:0;background:transparent;color:var(--sky);padding:6px 4px;font-size:12px;font-weight:700;border-radius:18px;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+nav button svg{width:22px;height:22px}
+nav button[aria-selected=true]{background:var(--soft);color:var(--navy)}
+main{max-width:900px;margin:auto;padding:10px max(4vw,16px) 120px}
 .bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
-input[type=date],input[type=month],input[type=text],select{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px;min-height:44px}
+input[type=date],input[type=month],input[type=text],select{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:16px;min-height:44px}
 .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:14px}
 .chip{flex:none;border:1px solid var(--line);background:var(--paper);border-radius:99px;padding:8px 16px;min-height:44px;font-weight:600}
-.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.btn{border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:9px 14px;min-height:44px;font-weight:600}
+.chip[aria-pressed=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
+.btn{border:1px solid var(--line);background:var(--paper);border-radius:14px;padding:9px 14px;min-height:44px;font-weight:600}
 .btn.pri{background:var(--navy);color:#fff;border-color:var(--navy)}
 .btn.del{color:var(--red)}
-.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:20px;overflow:hidden}
 .pad{padding:18px}
 .sum{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--mute);margin:12px 2px}
 .sum b{color:var(--ink);font-size:18px}
 .empty{padding:28px;text-align:center;color:var(--mute)}
+.warn{background:light-dark(#fff4e0,#3a2b10);color:light-dark(#633806,#fac775);border-radius:14px;padding:10px 14px;font-size:14px;margin-bottom:14px}
 .note{font-size:13px;color:var(--mute);margin:10px 2px}
 .gate{max-width:440px;margin:30px auto;text-align:center}
 .gate h2{font-size:22px;margin:0 0 8px}
@@ -70,11 +73,11 @@ if(v>0)fetch('app-version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json
     document.getElementById('updLink').href=j.apkUrl;b.hidden=false}}).catch(()=>{});}
 </script>
 <header>
-  <div class="top"><h1>부서별 출석부</h1><span id="st"></span><span class="who" id="who"></span></div>
+  <div class="top"><div class="brand"><small>세종월드교회</small><h1>출석부</h1></div><span id="st"></span><span class="who" id="who"></span></div>
   <nav role="tablist" id="nav" hidden>
-    <button role="tab" data-t="check" aria-selected="true">출석 체크</button>
-    <button role="tab" data-t="log" aria-selected="false">출석 기록</button>
-    <button role="tab" data-t="admin" aria-selected="false" id="tabAdmin" hidden>관리</button>
+    <button role="tab" data-t="check" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.8"/></svg>출석 체크</button>
+    <button role="tab" data-t="log" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>기록</button>
+    <button role="tab" data-t="admin" aria-selected="false" id="tabAdmin" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>관리</button>
   </nav>
 </header>
 <main>
@@ -88,13 +91,15 @@ if(v>0)fetch('app-version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json
 .stats{display:flex;gap:8px 18px;flex-wrap:wrap;align-items:center;font-size:14px;color:var(--mute);margin:0 2px 12px}
 .stats b{color:var(--ink);font-size:18px;margin-left:4px}
 .stats .btn{margin-left:auto}
-.prow{display:grid;grid-template-columns:30px minmax(0,1fr) 52px;gap:8px;align-items:center;width:100%;border:0;border-top:1px solid var(--line);background:transparent;padding:6px 14px;text-align:left;min-height:56px}
+.prow{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;border-top:1px solid var(--line);min-height:60px}
 .prow:first-child{border-top:0}
-.prow .no{color:var(--mute);font-size:13px;text-align:right}
-.prow .nm{font-weight:600;font-size:17px}
-.prow .ck{width:44px;height:44px;border:1px solid var(--line);border-radius:50%;display:grid;place-items:center;font-size:20px;font-weight:800;color:var(--ok);justify-self:end}
-.prow[aria-pressed=true]{background:light-dark(#eef5ff,#15263d)}
-.prow[aria-pressed=true] .ck{border:2px solid var(--ok)}
+.prow .no{color:var(--mute);font-size:13px;width:20px;text-align:right}
+.prow .nm{flex:1;font-weight:700;font-size:17px}
+.seg2{display:flex;background:var(--soft);border-radius:14px;padding:3px;gap:2px}
+.seg2 button{border:0;background:transparent;border-radius:11px;padding:8px 14px;font-size:15px;font-weight:700;color:var(--mute);min-height:42px;min-width:58px}
+.seg2 button.p{background:var(--green);color:#fff}
+.seg2 button.a{background:var(--red);color:#fff}
+.prow.p{background:light-dark(#eaf7f1,#12302a)}.prow.a{background:light-dark(#fdf0f0,#331a1c)}
 </style>
 <section id="v-check" hidden>
   <div class="chips" id="cDepts"></div>
@@ -102,7 +107,7 @@ if(v>0)fetch('app-version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json
   <div class="stats" id="cStats"></div>
   <div class="card" id="cList"></div>
   <div class="bar" style="margin-top:12px"><button class="btn" id="clr">이 날짜 비우기</button></div>
-  <p class="note">이름을 누르면 ○ 출석, 다시 누르면 지워져요. 누를 때마다 바로 저장되고, 같은 부서를 다른 담당자가 체크해도 화면에 바로 반영돼요.</p>
+  <p class="note">출석은 초록, 결석은 빨강으로 표시돼요. 같은 버튼을 다시 누르면 지워져요. 누를 때마다 바로 저장되고, 같은 부서를 다른 담당자가 체크해도 화면에 바로 반영돼요.</p>
 </section>
 
 <style>
@@ -284,7 +289,7 @@ function watch(){
 }
 async function setMarks(changes){ // [[memberId,bool]]
   const d=dept();if(!d)return;
-  const m={};for(const[mid,on]of changes){if(on)marks[mid]=true;else delete marks[mid];m[mid]=on?true:deleteField()}
+  const m={};for(const[mid,v]of changes){if(v===true||v===false)marks[mid]=v;else delete marks[mid];m[mid]=(v===true||v===false)?v:deleteField()}
   renderCheck();st('저장 중…');
   try{await setDoc(doc(db,'att_records',recId(d.id,ui.date)),{dept:d.id,date:ui.date,month:ui.date.slice(0,7),marks:m,updatedBy:user.uid,updatedAt:serverTimestamp()},{merge:true});st('저장됨')}
   catch(e){console.error(e);st(errMsg(e,'저장'))}
@@ -293,8 +298,8 @@ $('cDate').onchange=e=>{if(e.target.value){ui.date=e.target.value;render()}};
 $('dPrev').onclick=()=>{ui.date=nextSvc(dept(),ui.date,-1);render()};
 $('dNext').onclick=()=>{ui.date=nextSvc(dept(),ui.date,1);render()};
 $('cDepts').onclick=e=>{const b=e.target.closest('[data-d]');if(b){ui.dept=b.dataset.d;ui.date=snapSvc(dept(),ui.date);saveUi();render()}};
-$('cList').onclick=e=>{const b=e.target.closest('[data-m]');if(b)setMarks([[b.dataset.m,marks[b.dataset.m]!==true]])};
-$('cStats').onclick=e=>{if(!e.target.closest('#allP'))return;const d=dept();const ms=live(d).filter(m=>marks[m.id]!==true);if(ms.length)setMarks(ms.map(m=>[m.id,true]))};
+$('cList').onclick=e=>{const b=e.target.closest('button[data-m]');if(!b)return;const v=b.dataset.v==='p';setMarks([[b.dataset.m,marks[b.dataset.m]===v?null:v]])};
+$('cStats').onclick=e=>{if(!e.target.closest('#allP'))return;const d=dept();const ms=live(d).filter(m=>marks[m.id]!==true&&marks[m.id]!==false);if(ms.length)setMarks(ms.map(m=>[m.id,true]))};
 let clrArm=false;
 $('clr').onclick=()=>{
   if(!clrArm){clrArm=true;$('clr').textContent='한 번 더 누르면 비워요';setTimeout(()=>{clrArm=false;$('clr').textContent='이 날짜 비우기'},3000);return}
@@ -309,9 +314,9 @@ function renderCheck(){
   if(!d){$('cList').innerHTML=`<div class="empty">${isAdmin()?'‘관리’ 탭에서 부서를 먼저 추가해 주세요.':'맡은 부서가 아직 없어요. 전체 담당자에게 부서 지정을 요청해 주세요.'}</div>`;$('cStats').innerHTML='';return}
   const list=live(d);
   if(!list.length){$('cList').innerHTML=`<div class="empty">이 부서에 인원이 없어요.${isAdmin()?' ‘관리’ 탭에서 추가해 주세요.':''}</div>`;$('cStats').innerHTML='';return}
-  const n=list.filter(m=>marks[m.id]===true).length;
-  $('cStats').innerHTML=(isSvc(d,ui.date)?'':`<span class="warn" style="flex-basis:100%;margin:0">이날은 ${esc(d.name)} 출석 요일이 아니에요. ‹ › 로 예배일로 옮길 수 있어요.</span>`)+`<span>재적<b>${list.length}</b></span><span>출석<b>${n}</b></span><span>미출석<b>${list.length-n}</b></span><button class="btn" id="allP">전원 출석</button>`;
-  $('cList').innerHTML=list.map((m,i)=>{const on=marks[m.id]===true;return `<button class="prow" data-m="${esc(m.id)}" aria-pressed="${on}"><span class="no">${i+1}</span><span class="nm">${esc(m.name)}</span><span class="ck">${on?'○':''}</span></button>`}).join('');
+  const n=list.filter(m=>marks[m.id]===true).length,na=list.filter(m=>marks[m.id]===false).length;
+  $('cStats').innerHTML=(isSvc(d,ui.date)?'':`<span class="warn" style="flex-basis:100%;margin:0">이날은 ${esc(d.name)} 출석 요일이 아니에요. ‹ › 로 예배일로 옮길 수 있어요.</span>`)+`<span>재적<b>${list.length}</b></span><span style="color:var(--green)">출석<b style="color:var(--green)">${n}</b></span><span style="color:var(--red)">결석<b style="color:var(--red)">${na}</b></span><span>미체크<b>${list.length-n-na}</b></span><button class="btn" id="allP">남은 사람 전원 출석</button>`;
+  $('cList').innerHTML=list.map((m,i)=>{const v=marks[m.id];return `<div class="prow${v===true?' p':v===false?' a':''}"><span class="no">${i+1}</span><span class="nm">${esc(m.name)}</span><div class="seg2"><button data-m="${esc(m.id)}" data-v="p" class="${v===true?'p':''}" aria-pressed="${v===true}">출석</button><button data-m="${esc(m.id)}" data-v="a" class="${v===false?'a':''}" aria-pressed="${v===false}">결석</button></div></div>`}).join('');
 }
 
 /* ── 출석 기록 (당일·월별) ── */
@@ -331,7 +336,7 @@ $('lTable').onclick=e=>{
   if(a==='edit'){ui.dept=t.dataset.d;ui.date=t.dataset.date;ui.tab='check';saveUi()}
   render();scrollTo(0,0)};
 
-const split=(d,r)=>{const live_=d.members.filter(m=>m.active!==false);const on=d.members.filter(m=>isOn(r,m.id));const off=live_.filter(m=>!isOn(r,m.id));return {on,off,has:!!(r&&r.marks&&Object.values(r.marks).some(v=>v===true))}};
+const split=(d,r)=>{const live_=d.members.filter(m=>m.active!==false);const on=d.members.filter(m=>isOn(r,m.id));const off=live_.filter(m=>!isOn(r,m.id));return {on,off,has:!!(r&&r.marks&&Object.values(r.marks).some(v=>v===true||v===false))}};
 const cnt=(p,o,big)=>`<span class="cg${big?' big':''}">참석 ${p}</span><span class="cr${big?' big':''}">미참석 ${o}</span>`;
 async function dayRec(d,date){try{const s=await getDoc(doc(db,'att_records',recId(d.id,date)));return s.exists()?s.data():null}catch(e){console.error(e);return null}}
 async function monthRecs(d,mo){const s=await getDocs(query(collection(db,'att_records'),where('dept','==',d.id),where('month','==',mo)));const by={};s.docs.forEach(x=>{const r=x.data();if(r.date)by[r.date]=r});return by}
