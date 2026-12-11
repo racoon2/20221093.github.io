@@ -306,7 +306,7 @@ async function loadDepts(){
 }
 
 /* ── 탭 ── */
-$('nav').onclick=e=>{const b=e.target.closest('[data-t]');if(b){ui.tab=b.dataset.t;saveUi();render()}};
+$('nav').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;if(b.dataset.t!=='check'&&ui.tab==='check')pushNav();ui.tab=b.dataset.t;saveUi();render()};
 
 /* ── 날짜 계산 ── */
 const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
@@ -331,6 +331,15 @@ const genChips=(d,cur,attr)=>{const gs=gensOf(d);if(!gs.length)return '';const n
 const gtag=(d,m,show)=>show&&genName(d,m)?`<small class="gt">${esc(genName(d,m))}</small>`:'';
 const sortM=(d,arr)=>[...arr].sort((a,b)=>{const ga=genName(d,a),gb=genName(d,b);
   return (ga?0:1)-(gb?0:1)||gnum(ga)-gnum(gb)||ga.localeCompare(gb,'ko')||a.name.localeCompare(b.name,'ko')});
+let navDepth=0;
+const pushNav=()=>{try{history.pushState({n:++navDepth},'')}catch(e){}};
+const navBack=()=>{if(navDepth>0){history.back();return true}return false};
+function backOnce(){
+  if(ui.sheet&&!$('sheet').hidden){$('sheet').hidden=true;ui.sheet=null;return true}
+  if(ui.tab==='log'&&ui.view==='month'&&ui.lday){ui.lday='';render();return true}
+  if(ui.tab==='log'&&ui.lsel){ui.lsel='';ui.lgen='';render();return true}
+  if(!$('nav').hidden&&ui.tab!=='check'){ui.tab='check';saveUi();render();return true}
+  return false}
 const isOn=(r,mid)=>(r&&r.marks&&r.marks[mid])===true;
 ui.date=today;ui.week=monday(today);
 
@@ -413,10 +422,10 @@ $('lTable').onclick=async e=>{
     try{await setDoc(doc(db,'att_records',recId(t.dataset.d,t.dataset.date)),{dept:t.dataset.d,date:t.dataset.date,month:t.dataset.date.slice(0,7),memo:v||deleteField(),updatedBy:user.uid,updatedAt:serverTimestamp()},{merge:true});$('memoMsg').textContent='저장됐어요';st('저장됨')}
     catch(err){console.error(err);$('memoMsg').textContent=errMsg(err,'메모 저장')}
     t.disabled=false;return}
-  if(a==='dept'){ui.lsel=t.dataset.d;ui.lday='';ui.lgen=''}
+  if(a==='dept'){ui.lsel=t.dataset.d;ui.lday='';ui.lgen='';pushNav()}
   if(a==='gen'){ui.lgen=t.dataset.g}
-  if(a==='day'){ui.lday=t.dataset.date}
-  if(a==='back'){if(ui.view==='month'&&ui.lday)ui.lday='';else{ui.lsel='';ui.lgen=''}}
+  if(a==='day'){ui.lday=t.dataset.date;pushNav()}
+  if(a==='back'){if(navBack())return;if(ui.view==='month'&&ui.lday)ui.lday='';else{ui.lsel='';ui.lgen=''}}
   if(a==='edit'){ui.dept=t.dataset.d;ui.date=t.dataset.date;ui.tab='check';saveUi()}
   render();scrollTo(0,0)};
 
@@ -480,11 +489,11 @@ function openSheet(d,date,m){
     <div id="shSched" hidden><div class="bar" style="margin-bottom:10px"><input type="date" id="shDate" value="${addDays(date,7)}" style="flex:1"><input type="time" id="shTime" value="19:00" style="width:120px"></div></div>
     <textarea id="shText" maxlength="500" rows="3" placeholder="예: 다리 수술로 2주 결석, 기도 부탁"></textarea>
     <div class="mbar" style="padding:10px 0 0"><span id="shMsg" class="cn"></span><button class="btn pri" data-sh="save">저장</button></div></div>`;
-  el.hidden=false;setTimeout(()=>$('shText').focus(),50);
+  el.hidden=false;pushNav();
 }
 document.addEventListener('click',async e=>{
   const t=e.target.closest('[data-sh]');if(!t||!ui.sheet)return;const a=t.dataset.sh;
-  if(a==='close'){$('sheet').hidden=true;ui.sheet=null;return}
+  if(a==='close'){if(!navBack()){$('sheet').hidden=true;ui.sheet=null}return}
   if(a==='nf'){const d=depts.find(x=>x.id===ui.sheet.d);await toggleNf(d,ui.sheet.m);const on=isNew(d,{id:ui.sheet.m});t.classList.toggle('on',on);t.setAttribute('aria-pressed',on);t.textContent=on?'새가족 표시됨 · 누르면 해제':'새가족으로 표시';if(ui.tab==='log')renderLog();return}
   if(a==='tab'){ui.sheet.type=t.dataset.v;document.querySelectorAll('[data-sh=tab]').forEach(b=>b.setAttribute('aria-pressed',b===t));$('shSched').hidden=t.dataset.v!=='sched';$('shText').placeholder=t.dataset.v==='sched'?'예: 심방, 생일 축하 연락':'예: 다리 수술로 2주 결석, 기도 부탁';return}
   if(a==='save'){const S=ui.sheet,txt=$('shText').value.trim().slice(0,500);
@@ -495,7 +504,7 @@ document.addEventListener('click',async e=>{
     if(S.type==='sched'&&hasAlarm){const d0=depts.find(x=>x.id===S.d),m0=d0&&d0.members.find(x=>x.id===S.m);if(atMs(note.when)>Date.now()){try{location.href=alarmLink(id,m0?m0.name:'',note)}catch(_){}}else{$('shMsg').textContent='지난 시간이라 알람은 예약되지 않아요'}}
     t.disabled=true;$('shMsg').textContent='저장 중…';
     try{await setDoc(doc(db,'att_records',recId(S.d,S.date)),{dept:S.d,date:S.date,month:S.date.slice(0,7),pnotes:{[id]:note},updatedBy:user.uid,updatedAt:serverTimestamp()},{merge:true});
-      st(note.type==='sched'?'저장됨 · 폰 알람 예약':'저장됨');$('sheet').hidden=true;ui.sheet=null;renderLog()}
+      st(note.type==='sched'?'저장됨 · 폰 알람 예약':'저장됨');if(!navBack()){$('sheet').hidden=true;ui.sheet=null}renderLog()}
     catch(err){console.error(err);$('shMsg').textContent=errMsg(err,'저장');t.disabled=false}}
 });
 
@@ -665,15 +674,8 @@ function render(){
   if(ui.tab==='admin')renderAdmin();
 }
 
-/* 휴대폰 뒤로가기: 앱을 끄지 않고 열린 창 → 상세 화면 → 첫 화면 순서로 닫기 */
-function backOnce(){
-  if(ui.sheet&&!$('sheet').hidden){$('sheet').hidden=true;ui.sheet=null;return true}
-  if(ui.tab==='log'&&ui.view==='month'&&ui.lday){ui.lday='';render();return true}
-  if(ui.tab==='log'&&ui.lsel){ui.lsel='';ui.lgen='';render();return true}
-  if(!$('nav').hidden&&ui.tab!=='check'){ui.tab='check';saveUi();render();return true}
-  return false}
-try{history.replaceState({g:0},'');history.pushState({g:1},'')}catch(e){}
-addEventListener('popstate',()=>{if(backOnce()){try{history.pushState({g:1},'')}catch(e){}}else history.back()});
+/* 휴대폰 뒤로가기: 창·상세·탭을 열 때(누를 때) 기록을 남기고, 뒤로가기로 하나씩 닫기 */
+addEventListener('popstate',()=>{if(navDepth>0)navDepth--;backOnce()});
 if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js').catch(()=>{})}
 </script>
 </body>
