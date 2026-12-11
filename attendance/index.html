@@ -525,7 +525,7 @@ async function renderLog(){
         const rs=await Promise.all(depts.map(d=>dayRec(d,ui.ldate)));
         html=depts.map((d,i)=>{const {on,abs,none,has}=split(d,rs[i],ui.ldate);
           const sv=isSvc(d,ui.ldate);
-          return `<button class="drow" data-act="dept" data-d="${esc(d.id)}"><b>${esc(d.name)}${svcName(d,ui.ldate)?`<small class="svn">${svcName(d,ui.ldate)}</small>`:''}</b><span class="dc">${rs[i]&&(rs[i].memo||pnotesOf(rs[i]).length)?'<span class="mtag">메모</span>':''}${has?cnt(on.length,abs.length,none.length):`<span class="cn">${sv?'체크 안 함':'예배 없는 날'}</span>`}</span><span class="chev">›</span></button>`}).join('');
+          return `<button class="drow" data-act="dept" data-d="${esc(d.id)}"><b>${esc(d.name)}${svcName(d,ui.ldate)?`<small class="svn">${svcName(d,ui.ldate)}</small>`:''}</b><span class="dc">${rs[i]&&(rs[i].memo||pnotesOf(rs[i]).length)?'<span class="mtag">메모</span>':''}${has||sv?cnt(on.length,abs.length,none.length):'<span class="cn">예배 없는 날</span>'}</span><span class="chev">›</span></button>`}).join('');
         html=`<div class="card">${html}</div>`;
       }
     }else{
