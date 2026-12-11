@@ -27,6 +27,11 @@
         && request.resource.data.depts.size() == 0;
       // 최고 관리자는 모두 변경, 전체 담당은 전체 담당이 아닌 사람만 (전체 담당 지정은 최고 관리자만)
       allow update: if attIsOwner()
+        // 본인은 자기 이름만 바꿀 수 있음 (1~20자)
+        || (request.auth.uid == uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name'])
+            && request.resource.data.name is string
+            && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 20)
         || (attIsAdmin() && request.auth.uid != uid
             && resource.data.role != 'admin'
             && request.resource.data.role in ['pending', 'dept', 'blocked']);

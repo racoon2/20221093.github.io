@@ -38,6 +38,7 @@ header{padding:18px max(4vw,16px) 6px}
 h1{font-size:24px;line-height:1.15;margin:0;font-weight:800;color:var(--ink)}
 #st{font-size:12px;color:var(--mute);white-space:nowrap}
 .who{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink)}
+.who .mename{border:0;background:transparent;padding:6px 4px;font-size:14px;font-weight:700;color:var(--ink);text-decoration:underline dotted;text-underline-offset:3px}
 .who button{background:var(--paper);border:1px solid var(--line);color:var(--ink);border-radius:99px;padding:6px 12px;font-size:13px}
 nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));width:min(92vw,460px);display:flex;gap:4px;padding:6px;background:var(--paper);border:1px solid var(--line);border-radius:24px;box-shadow:0 6px 24px light-dark(rgba(47,127,211,.16),rgba(0,0,0,.4));z-index:10}
 nav button{flex:1;border:0;background:transparent;color:var(--sky);padding:6px 4px;font-size:12px;font-weight:700;border-radius:18px;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
@@ -273,12 +274,22 @@ async function login(){
 }
 function gate(html){for(const t of['check','log','admin'])$('v-'+t).hidden=true;$('nav').hidden=true;$('v-gate').hidden=false;$('gate').innerHTML=html}
 function gateMsg(m){const p=$('gate').querySelector('.gm');if(p)p.textContent=m}
-document.addEventListener('click',e=>{if(e.target.closest('[data-login]'))login();if(e.target.closest('[data-logout]'))signOut(auth)});
+document.addEventListener('click',e=>{if(e.target.closest('[data-login]'))login();if(e.target.closest('[data-logout]'))signOut(auth);if(e.target.closest('[data-rename]'))openRename()});
+const myName=()=>(me&&me.name)||(user&&user.displayName)||'';
+function openRename(){
+  const el=$('sheet');ui.sheet={type:'name'};
+  el.innerHTML=`<div class="sh-bg" data-sh="close"></div><div class="sh" role="dialog" aria-label="이름 바꾸기">
+    <div class="sh-h"><b>이름 바꾸기</b><span>출석부에서 보이는 이름</span><button class="btn" data-sh="close">닫기</button></div>
+    <input type="text" id="nmIn" maxlength="20" style="width:100%" aria-label="이름">
+    <p class="note">담당자 목록, 메모 작성자에 이 이름이 보여요. 구글 계정 이름은 바뀌지 않아요.</p>
+    <div class="mbar" style="padding:4px 0 0"><span id="nmMsg" class="cn"></span><button class="btn pri" data-sh="savename">저장</button></div></div>`;
+  $('nmIn').value=myName();el.hidden=false;if(typeof pushNav==='function')pushNav();
+}
 
 onAuthStateChanged(auth,async u=>{
   user=u;if(unsub){unsub();unsub=null}
   if(!u){$('who').innerHTML='';st('');gate(`<h2>담당자 로그인</h2><p>출석부는 승인된 담당자만 쓸 수 있어요.</p><button class="btn pri" data-login>구글로 로그인</button><p class="gm note"></p>`);return}
-  $('who').innerHTML=`<span>${esc(u.displayName||'')}</span><button data-logout>로그아웃</button>`;
+  $('who').innerHTML=`<button class="mename" data-rename>${esc(u.displayName||'')}</button><button data-logout>로그아웃</button>`;
   gate('<div class="empty">권한 확인 중…</div>');
   let owner=false;
   try{const s=await getDoc(doc(db,'users',u.uid));owner=s.exists()&&s.data().role==='owner'}catch(e){}
@@ -286,9 +297,10 @@ onAuthStateChanged(auth,async u=>{
     const ref=doc(db,'att_users',u.uid);let s=await getDoc(ref);
     if(!s.exists()){await setDoc(ref,{name:u.displayName||'이름 없음',email:u.email||'',role:'pending',depts:[],createdAt:serverTimestamp()});s=await getDoc(ref)}
     me=s.data();
+    $('who').querySelector('.mename').textContent=me.name||u.displayName||'';
   }catch(e){console.error(e);if(!owner){gate('<h2>연결 오류</h2><p>권한 정보를 불러오지 못했어요. 잠시 후 다시 열어 주세요.</p>');return}me={role:'pending',depts:[]}}
   role=owner?'owner':me.role;
-  if(role==='pending'){gate(`<h2>승인 대기 중</h2><p>${esc(u.displayName||'')}님, 가입 요청이 전달됐어요. 전체 담당자가 승인하면 출석부를 쓸 수 있어요.</p><button class="btn" data-logout>로그아웃</button>`);return}
+  if(role==='pending'){gate(`<h2>승인 대기 중</h2><p>${esc(myName())}님, 가입 요청이 전달됐어요. 전체 담당자가 승인하면 출석부를 쓸 수 있어요.</p><p class="note">담당자가 알아볼 수 있게 실명으로 바꿔 두세요.</p><div class="bar" style="justify-content:center"><button class="btn pri" data-rename>이름 바꾸기</button><button class="btn" data-logout>로그아웃</button></div>`);return}
   if(role==='blocked'){gate('<h2>사용할 수 없는 계정이에요</h2><p>전체 담당자에게 문의해 주세요.</p><button class="btn" data-logout>로그아웃</button>');return}
   await loadDepts();
   $('v-gate').hidden=true;$('nav').hidden=false;$('tabAdmin').hidden=!isAdmin();
@@ -408,13 +420,13 @@ $('lTable').onclick=async e=>{
     if(!v&&!sch){pb.querySelector('.eM').textContent='내용을 적어 주세요';return}
     const ref=doc(db,'att_records',recId(t.dataset.d,t.dataset.date)),base={dept:t.dataset.d,date:t.dataset.date,month:t.dataset.date.slice(0,7),updatedBy:user.uid,updatedAt:serverTimestamp()};
     let patch;if(t.dataset.id==='_legacy')patch={...base,memo:v};
-    else{const n={text:v,editedAt:new Date().toISOString(),editedBy:user.displayName||''};if(sch){const dv=pb.querySelector('.eD').value;if(!dv){pb.querySelector('.eM').textContent='날짜를 골라 주세요';return}n.when=dv+'T'+(pb.querySelector('.eT').value||'19:00');
+    else{const n={text:v,editedAt:new Date().toISOString(),editedBy:myName()};if(sch){const dv=pb.querySelector('.eD').value;if(!dv){pb.querySelector('.eM').textContent='날짜를 골라 주세요';return}n.when=dv+'T'+(pb.querySelector('.eT').value||'19:00');
       if(hasAlarm&&t.dataset.mine==='1'&&atMs(n.when)>Date.now()){try{location.href=alarmLink(t.dataset.id,t.dataset.name||'',{when:n.when,text:v})}catch(_){}}}patch={...base,pnotes:{[t.dataset.id]:n}}}
     t.disabled=true;pb.querySelector('.eM').textContent='저장 중…';
     try{await setDoc(ref,patch,{merge:true});st('저장됨');renderLog()}catch(err){console.error(err);pb.querySelector('.eM').textContent=errMsg(err,'수정');t.disabled=false}return}
   if(a==='amemo'){const v=$('memoIn').value.trim().slice(0,1000);if(!v){$('memoMsg').textContent='내용을 적어 주세요';return}t.disabled=true;$('memoMsg').textContent='저장 중…';
     const id=rid()+Date.now().toString(36);
-    try{await setDoc(doc(db,'att_records',recId(t.dataset.d,t.dataset.date)),{dept:t.dataset.d,date:t.dataset.date,month:t.dataset.date.slice(0,7),pnotes:{[id]:{m:'_all',type:'memo',text:v,by:user.uid,byName:user.displayName||'',ts:new Date().toISOString()}},updatedBy:user.uid,updatedAt:serverTimestamp()},{merge:true});st('저장됨');renderLog()}
+    try{await setDoc(doc(db,'att_records',recId(t.dataset.d,t.dataset.date)),{dept:t.dataset.d,date:t.dataset.date,month:t.dataset.date.slice(0,7),pnotes:{[id]:{m:'_all',type:'memo',text:v,by:user.uid,byName:myName(),ts:new Date().toISOString()}},updatedBy:user.uid,updatedAt:serverTimestamp()},{merge:true});st('저장됨');renderLog()}
     catch(err){console.error(err);$('memoMsg').textContent=errMsg(err,'메모 저장');t.disabled=false}return}
   if(a==='pdel'&&t.dataset.id==='_legacy'){if(!arm(t,'p_legacy','한 번 더','삭제'))return;try{await setDoc(doc(db,'att_records',recId(t.dataset.d,t.dataset.date)),{memo:deleteField(),dept:t.dataset.d,date:t.dataset.date,month:t.dataset.date.slice(0,7)},{merge:true});st('삭제됨')}catch(err){st(errMsg(err,'삭제'))}renderLog();return}
   if(a==='pdel'){if(!arm(t,'p'+t.dataset.id,'한 번 더','삭제'))return;if(hasAlarm&&t.dataset.type==='sched'){try{location.href=alarmCancel(t.dataset.id)}catch(_){}}try{await setDoc(doc(db,'att_records',recId(t.dataset.d,t.dataset.date)),{pnotes:{[t.dataset.id]:deleteField()},dept:t.dataset.d,date:t.dataset.date,month:t.dataset.date.slice(0,7)},{merge:true});st('삭제됨')}catch(err){st(errMsg(err,'삭제'))}renderLog();return}
@@ -494,12 +506,18 @@ function openSheet(d,date,m){
 document.addEventListener('click',async e=>{
   const t=e.target.closest('[data-sh]');if(!t||!ui.sheet)return;const a=t.dataset.sh;
   if(a==='close'){if(!navBack()){$('sheet').hidden=true;ui.sheet=null}return}
+  if(a==='savename'){const v=$('nmIn').value.trim().slice(0,20);if(!v){$('nmMsg').textContent='이름을 적어 주세요';return}
+    t.disabled=true;$('nmMsg').textContent='저장 중…';
+    try{await updateDoc(doc(db,'att_users',user.uid),{name:v});me=me||{};me.name=v;const b=$('who').querySelector('.mename');if(b)b.textContent=v;
+      const gp=document.querySelector('#gate p');if(gp&&role==='pending')gp.textContent=v+'님, 가입 요청이 전달됐어요. 전체 담당자가 승인하면 출석부를 쓸 수 있어요.';
+      st('이름을 바꿨어요');if(!navBack()){$('sheet').hidden=true;ui.sheet=null}}
+    catch(err){console.error(err);$('nmMsg').textContent=errMsg(err,'이름 저장');t.disabled=false}return}
   if(a==='nf'){const d=depts.find(x=>x.id===ui.sheet.d);await toggleNf(d,ui.sheet.m);const on=isNew(d,{id:ui.sheet.m});t.classList.toggle('on',on);t.setAttribute('aria-pressed',on);t.textContent=on?'새가족 표시됨 · 누르면 해제':'새가족으로 표시';if(ui.tab==='log')renderLog();return}
   if(a==='tab'){ui.sheet.type=t.dataset.v;document.querySelectorAll('[data-sh=tab]').forEach(b=>b.setAttribute('aria-pressed',b===t));$('shSched').hidden=t.dataset.v!=='sched';$('shText').placeholder=t.dataset.v==='sched'?'예: 심방, 생일 축하 연락':'예: 다리 수술로 2주 결석, 기도 부탁';return}
   if(a==='save'){const S=ui.sheet,txt=$('shText').value.trim().slice(0,500);
     if(S.type==='memo'&&!txt){$('shMsg').textContent='내용을 적어 주세요';return}
     if(S.type==='sched'&&!$('shDate').value){$('shMsg').textContent='날짜를 골라 주세요';return}
-    const id=rid()+Date.now().toString(36);const note={m:S.m,type:S.type,text:txt,by:user.uid,byName:user.displayName||'',ts:new Date().toISOString()};
+    const id=rid()+Date.now().toString(36);const note={m:S.m,type:S.type,text:txt,by:user.uid,byName:myName(),ts:new Date().toISOString()};
     if(S.type==='sched')note.when=$('shDate').value+'T'+($('shTime').value||'19:00');
     if(S.type==='sched'&&hasAlarm){const d0=depts.find(x=>x.id===S.d),m0=d0&&d0.members.find(x=>x.id===S.m);if(atMs(note.when)>Date.now()){try{location.href=alarmLink(id,m0?m0.name:'',note)}catch(_){}}else{$('shMsg').textContent='지난 시간이라 알람은 예약되지 않아요'}}
     t.disabled=true;$('shMsg').textContent='저장 중…';
