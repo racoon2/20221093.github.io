@@ -113,6 +113,9 @@ if(v>0)fetch('app-version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json
 
 <style>
 :root{--g:light-dark(#12805c,#5dcaa5)}
+.cx{color:var(--mute);font-weight:700;font-size:15px;white-space:nowrap}.cx.big{font-size:20px}
+.cc em.x{color:var(--mute)}
+.nw{display:inline-block;margin-left:6px;font-size:11px;font-weight:800;color:#633806;background:#FAC775;border-radius:99px;padding:1px 7px;vertical-align:2px;white-space:nowrap}
 .cg,.cr{font-weight:700;font-size:15px;white-space:nowrap}.cg{color:var(--g)}.cr{color:var(--red)}
 .cg.big,.cr.big{font-size:20px}
 .cn{color:var(--mute);font-size:14px}
@@ -345,7 +348,7 @@ $('dNext').onclick=()=>{ui.date=nextSvc(dept(),ui.date,1);render()};
 $('cGens').onclick=e=>{const b=e.target.closest('[data-g]');if(b){ui.cgen=b.dataset.g;renderCheck()}};
 $('cDepts').onclick=e=>{const b=e.target.closest('[data-d]');if(b){ui.dept=b.dataset.d;ui.cgen='';ui.date=snapSvc(dept(),ui.date);saveUi();render()}};
 $('cList').onclick=e=>{const b=e.target.closest('button[data-m]');if(!b)return;const v=b.dataset.v==='p';setMarks([[b.dataset.m,marks[b.dataset.m]===v?null:v]])};
-$('cStats').onclick=e=>{if(!e.target.closest('#allP'))return;const d=dept();const ms=live(d).filter(m=>genOk(d,m,ui.cgen||'')&&marks[m.id]!==true&&marks[m.id]!==false);if(ms.length)setMarks(ms.map(m=>[m.id,false]))};
+$('cStats').onclick=e=>{if(!e.target.closest('#allP'))return;const d=dept();const ms=live(d).filter(m=>genOk(d,m,ui.cgen||'')&&joinedOk(m,ui.date)&&marks[m.id]!==true&&marks[m.id]!==false);if(ms.length)setMarks(ms.map(m=>[m.id,false]))};
 let clrArm=false;
 $('clr').onclick=()=>{
   if(!clrArm){clrArm=true;$('clr').textContent='한 번 더 누르면 비워요';setTimeout(()=>{clrArm=false;$('clr').textContent='이 날짜 비우기'},3000);return}
@@ -360,11 +363,11 @@ function renderCheck(){
   if(!d){$('cList').innerHTML=`<div class="empty">${isAdmin()?'‘관리’ 탭에서 부서를 먼저 추가해 주세요.':'맡은 부서가 아직 없어요. 전체 담당자에게 부서 지정을 요청해 주세요.'}</div>`;$('cStats').innerHTML='';return}
   if(ui.cgen&&ui.cgen!=='_none'&&!gensOf(d).some(x=>x.id===ui.cgen))ui.cgen='';
   $('cGens').innerHTML=genChips(d,ui.cgen||'','');
-  const list=sortM(d,live(d).filter(m=>genOk(d,m,ui.cgen||'')));
+  const list=sortM(d,live(d).filter(m=>genOk(d,m,ui.cgen||'')&&joinedOk(m,ui.date)));
   if(!list.length){$('cList').innerHTML=`<div class="empty">이 부서에 인원이 없어요.${isAdmin()?' ‘관리’ 탭에서 추가해 주세요.':''}</div>`;$('cStats').innerHTML='';return}
   const n=list.filter(m=>marks[m.id]===true).length,na=list.filter(m=>marks[m.id]===false).length;
   $('cStats').innerHTML=(isSvc(d,ui.date)?'':`<span class="warn" style="flex-basis:100%;margin:0">이날은 ${esc(d.name)} 출석 요일이 아니에요. ‹ › 로 예배일로 옮길 수 있어요.</span>`)+`<span>재적<b>${list.length}</b></span><span style="color:var(--green)">출석<b style="color:var(--green)">${n}</b></span><span style="color:var(--red)">결석<b style="color:var(--red)">${na}</b></span><span>미체크<b>${list.length-n-na}</b></span><button class="btn" id="allP" style="color:var(--red)">남은 사람 결석 처리</button>`;
-  $('cList').innerHTML=list.map((m,i)=>{const v=marks[m.id];return `<div class="prow${v===true?' p':v===false?' a':''}"><span class="no">${i+1}</span><span class="nm">${esc(m.name)}${gtag(d,m,!ui.cgen)}</span><div class="seg2"><button data-m="${esc(m.id)}" data-v="p" class="${v===true?'p':''}" aria-pressed="${v===true}">출석</button><button data-m="${esc(m.id)}" data-v="a" class="${v===false?'a':''}" aria-pressed="${v===false}">결석</button></div></div>`}).join('');
+  $('cList').innerHTML=list.map((m,i)=>{const v=marks[m.id];return `<div class="prow${v===true?' p':v===false?' a':''}"><span class="no">${i+1}</span><span class="nm">${esc(m.name)}${gtag(d,m,!ui.cgen)}${ntag(m,ui.date)}</span><div class="seg2"><button data-m="${esc(m.id)}" data-v="p" class="${v===true?'p':''}" aria-pressed="${v===true}">출석</button><button data-m="${esc(m.id)}" data-v="a" class="${v===false?'a':''}" aria-pressed="${v===false}">결석</button></div></div>`}).join('');
 }
 
 /* ── 출석 기록 (당일·월별) ── */
@@ -410,18 +413,23 @@ $('lTable').onclick=async e=>{
   if(a==='edit'){ui.dept=t.dataset.d;ui.date=t.dataset.date;ui.tab='check';saveUi()}
   render();scrollTo(0,0)};
 
-const split=(d,r)=>{const g=ui.lsel===d.id?(ui.lgen||''):'';const ms=d.members.filter(m=>genOk(d,m,g));const live_=sortM(d,ms.filter(m=>m.active!==false));const on=sortM(d,ms.filter(m=>isOn(r,m.id)));const off=live_.filter(m=>!isOn(r,m.id));return {on,off,has:!!(r&&r.marks&&Object.values(r.marks).some(v=>v===true||v===false))}};
-const cnt=(p,o,big)=>`<span class="cg${big?' big':''}">참석 ${p}</span><span class="cr${big?' big':''}">미참석 ${o}</span>`;
+const joinedOk=(m,date)=>!m.joined||!date||m.joined<=date;
+const isNew=(m,date)=>!!(m.joined&&date&&m.joined<=date&&addDays(m.joined,30)>date);
+const ntag=(m,date)=>isNew(m,date)?'<small class="nw">새로 옴</small>':'';
+const split=(d,r,date)=>{date=date||(r&&r.date)||'';const g=ui.lsel===d.id?(ui.lgen||''):'';const ms=d.members.filter(m=>genOk(d,m,g)&&joinedOk(m,date));const live_=sortM(d,ms.filter(m=>m.active!==false));const on=sortM(d,ms.filter(m=>isOn(r,m.id)));const abs=live_.filter(m=>r&&r.marks&&r.marks[m.id]===false);const none=live_.filter(m=>!isOn(r,m.id)&&!(r&&r.marks&&r.marks[m.id]===false));const off=[...abs,...none];return {on,abs,none,off,has:!!(r&&r.marks&&Object.values(r.marks).some(v=>v===true||v===false))}};
+const cnt=(p,a,n,big)=>`<span class="cg${big?' big':''}">참석 ${p}</span><span class="cr${big?' big':''}">결석 ${a}</span>${n?`<span class="cx${big?' big':''}">미체크 ${n}</span>`:''}`;
 async function dayRec(d,date){try{const s=await getDoc(doc(db,'att_records',recId(d.id,date)));return s.exists()?s.data():null}catch(e){console.error(e);return null}}
 async function monthRecs(d,mo){const s=await getDocs(query(collection(db,'att_records'),where('dept','==',d.id),where('month','==',mo)));const by={};s.docs.forEach(x=>{const r=x.data();if(r.date)by[r.date]=r});return by}
 
 function detailHtml(d,date,r){
-  const {on,off,has}=split(d,r);const sg=!ui.lgen;
+  const {on,abs,none,has}=split(d,r,date);const sg=!ui.lgen;
+  const chip=(cls,m)=>`<button class="${cls}" data-act="pick" data-m="${esc(m.id)}" data-d="${esc(d.id)}" data-date="${esc(date)}">${esc(m.name)}${gtag(d,m,sg)}${ntag(m,date)}</button>`;
   return `<div class="dt-h"><button class="btn" data-act="back">‹ 뒤로</button><div class="dt-t"><b>${esc(d.name)}</b><span>${md(date).replace('(',' (')}${svcName(d,date)?' · '+svcName(d,date):''}${date===today?' · 오늘':''}</span></div></div>
   ${genChips(d,ui.lgen||'','data-act="gen"')}
-  ${has?`<div class="card grp"><div class="gh cg big">참석 ${on.length}명</div><div class="ngrid">${on.map(m=>`<button class="ng" data-act="pick" data-m="${esc(m.id)}" data-d="${esc(d.id)}" data-date="${esc(date)}">${esc(m.name)}${gtag(d,m,sg)}</button>`).join('')||'<span class="cn">없음</span>'}</div></div>
-  <div class="card grp"><div class="gh cr big">미참석 ${off.length}명</div><div class="ngrid">${off.map(m=>`<button class="nr" data-act="pick" data-m="${esc(m.id)}" data-d="${esc(d.id)}" data-date="${esc(date)}">${esc(m.name)}${gtag(d,m,sg)}</button>`).join('')||'<span class="cn">없음</span>'}</div></div>`
-  :`<div class="card"><div class="empty" style="padding-bottom:8px">이날은 아직 출석 체크를 안 했어요.</div><div class="ngrid">${sortM(d,d.members.filter(m=>m.active!==false&&genOk(d,m,ui.lgen||''))).map(m=>`<button class="nn" data-act="pick" data-m="${esc(m.id)}" data-d="${esc(d.id)}" data-date="${esc(date)}">${esc(m.name)}${gtag(d,m,sg)}</button>`).join('')}</div></div>`}
+  ${has?`<div class="card grp"><div class="gh cg big">참석 ${on.length}명</div><div class="ngrid">${on.map(m=>chip('ng',m)).join('')||'<span class="cn">없음</span>'}</div></div>
+  <div class="card grp"><div class="gh cr big">결석 ${abs.length}명</div><div class="ngrid">${abs.map(m=>chip('nr',m)).join('')||'<span class="cn">없음</span>'}</div></div>
+  ${none.length?`<div class="card grp"><div class="gh cx big">미체크 ${none.length}명</div><div class="ngrid">${none.map(m=>chip('nn',m)).join('')}</div></div>`:''}`
+  :`<div class="card"><div class="empty" style="padding-bottom:8px">이날은 아직 출석 체크를 안 했어요.</div><div class="ngrid">${sortM(d,d.members.filter(m=>m.active!==false&&genOk(d,m,ui.lgen||'')&&joinedOk(m,date))).map(m=>chip('nn',m)).join('')}</div></div>`}
   <p class="note" style="margin-top:-2px">이름을 누르면 그 사람 개별 메모나 일정 알림을 남길 수 있어요. 모든 메모는 아래 메모 칸에 모여요.</p>
   ${pnoteList(d,r,date)}
   <div class="bar" style="margin-top:12px"><button class="btn" data-act="edit" data-d="${esc(d.id)}" data-date="${esc(date)}">이날 출석 체크·수정하기</button></div>`;
@@ -494,9 +502,9 @@ async function renderLog(){
       if(sel)html=detailHtml(sel,ui.ldate,await dayRec(sel,ui.ldate));
       else{
         const rs=await Promise.all(depts.map(d=>dayRec(d,ui.ldate)));
-        html=depts.map((d,i)=>{const {on,off,has}=split(d,rs[i]);
+        html=depts.map((d,i)=>{const {on,abs,none,has}=split(d,rs[i],ui.ldate);
           const sv=isSvc(d,ui.ldate);
-          return `<button class="drow" data-act="dept" data-d="${esc(d.id)}"><b>${esc(d.name)}${svcName(d,ui.ldate)?`<small class="svn">${svcName(d,ui.ldate)}</small>`:''}</b><span class="dc">${rs[i]&&(rs[i].memo||pnotesOf(rs[i]).length)?'<span class="mtag">메모</span>':''}${has?cnt(on.length,off.length):`<span class="cn">${sv?'체크 안 함':'예배 없는 날'}</span>`}</span><span class="chev">›</span></button>`}).join('');
+          return `<button class="drow" data-act="dept" data-d="${esc(d.id)}"><b>${esc(d.name)}${svcName(d,ui.ldate)?`<small class="svn">${svcName(d,ui.ldate)}</small>`:''}</b><span class="dc">${rs[i]&&(rs[i].memo||pnotesOf(rs[i]).length)?'<span class="mtag">메모</span>':''}${has?cnt(on.length,abs.length,none.length):`<span class="cn">${sv?'체크 안 함':'예배 없는 날'}</span>`}</span><span class="chev">›</span></button>`}).join('');
         html=`<div class="card">${html}</div>`;
       }
     }else{
@@ -505,10 +513,10 @@ async function renderLog(){
         const by=await monthRecs(sel,ui.month);
         const first=new Date(y,mm-1,1),n=new Date(y,mm,0).getDate(),lead=(first.getDay()+6)%7;
         let cells='';for(let i=0;i<lead;i++)cells+='<span class="cc em"></span>';
-        for(let dd=1;dd<=n;dd++){const k=ui.month+'-'+pad(dd);const {on,off,has}=split(sel,by[k]);const dow=(lead+dd-1)%7;
+        for(let dd=1;dd<=n;dd++){const k=ui.month+'-'+pad(dd);const {on,abs,none,has}=split(sel,by[k],k);const dow=(lead+dd-1)%7;
           const sv=isSvc(sel,k);
           const mo_=by[k]&&(by[k].memo||pnotesOf(by[k]).length)?'<b class="mdot"></b>':'';
-          cells+=has?`<button class="cc has${k===today?' td':''}" data-act="day" data-date="${k}">${mo_}<i class="${dow===6?'su':''}">${dd}</i><em class="g">${on.length}</em><em class="r">${off.length}</em></button>`
+          cells+=has?`<button class="cc has${k===today?' td':''}" data-act="day" data-date="${k}">${mo_}<i class="${dow===6?'su':''}">${dd}</i><em class="g">${on.length}</em><em class="r">${abs.length}</em>${none.length?`<em class="x">${none.length}</em>`:''}</button>`
                    :mo_?`<button class="cc sd${k===today?' td':''}" data-act="day" data-date="${k}">${mo_}<i class="${dow===6?'su':''}">${dd}</i><em class="n">–</em></button>`
                    :sdays(sel)&&sv?`<button class="cc sd${k===today?' td':''}" data-act="day" data-date="${k}"><i class="${dow===6?'su':''}">${dd}</i><em class="n">–</em></button>`
                    :`<span class="cc${sdays(sel)?' off':''}${k===today?' td':''}"><i class="${dow===6?'su':''}">${dd}</i></span>`}
@@ -517,7 +525,7 @@ async function renderLog(){
         ${(()=>{const it=[];Object.values(by).forEach(r=>{if(r.memo)it.push({date:r.date,ts:'',who:'전체',kind:'메모',txt:r.memo});pnotesOf(r).forEach(p=>{const all=p.m==='_all';const m=sel.members.find(x=>x.id===p.m);if(m&&!genOk(sel,m,ui.lgen||''))return;it.push({date:r.date,ts:p.ts||'',who:all?'전체':m?m.name:'(지운 인원)',kind:p.type==='sched'?'일정 '+whenTxt(p.when):'메모',txt:p.text||''})})});
           it.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.ts<b.ts?-1:1));
           return it.length?`<div class="card mlist"><div class="gh" style="font-weight:800">이달 메모 ${it.length}개</div>${it.map(x=>`<button class="mi" data-act="day" data-date="${esc(x.date)}"><b>${md(x.date).replace('(',' (')}${x.who?` · <span class="mw">${esc(x.who)}</span> ${esc(x.kind)}`:''}</b><span>${esc(x.txt)}</span></button>`).join('')}</div>`:''})()}
-        <p class="note"><span style="color:var(--g)">초록</span> 참석 · <span style="color:var(--red)">빨강</span> 미참석 인원이에요. 오른쪽 위 점은 메모가 있는 날이에요. 점선 칸은 아직 체크 안 한 예배일이고, 흐린 날은 예배가 없는 날이에요. 날짜를 누르면 이름이 보여요.</p>`;
+        <p class="note"><span style="color:var(--g)">초록</span> 참석 · <span style="color:var(--red)">빨강</span> 결석 · <span style="color:var(--mute)">회색</span> 미체크 인원이에요. 오른쪽 위 점은 메모가 있는 날이에요. 점선 칸은 아직 체크 안 한 예배일이고, 흐린 날은 예배가 없는 날이에요. 날짜를 누르면 이름이 보여요.</p>`;
       }else{
         const all=await Promise.all(depts.map(d=>monthRecs(d,ui.month)));
         html=`<div class="card">${depts.map((d,i)=>{const days=Object.values(all[i]).filter(r=>split(d,r).has).length;
@@ -548,13 +556,13 @@ $('sList').onclick=async e=>{
     const gens=[...gensOf(d)],mem=[...d.members];let added=0;
     for(const line of txt.split(/\n+/)){const mt=line.match(/^\s*([^:：]+?)\s*[:：]\s*(.*)$/);let gname='',rest=line;if(mt){gname=mt[1].trim();rest=mt[2]}
       let gid='';if(gname){let g=gens.find(x=>x.name===gname);if(!g){g={id:rid(),name:gname};gens.push(g)}gid=g.id}
-      for(const n of rest.split(/[,，\s]+/).map(x=>x.trim()).filter(Boolean)){if(mem.some(m=>m.active!==false&&m.name===n&&(m.gen||'')===gid))continue;mem.push(gid?{id:rid(),name:n,gen:gid}:{id:rid(),name:n});added++}}
+      for(const n of rest.split(/[,，\s]+/).map(x=>x.trim()).filter(Boolean)){if(mem.some(m=>m.active!==false&&m.name===n&&(m.gen||'')===gid))continue;mem.push(gid?{id:rid(),name:n,gen:gid,joined:today}:{id:rid(),name:n,joined:today});added++}}
     await saveDept(d,{gens,members:mem});st(added+'명 추가됨');return}
   if(a==='addg'){const inp=b.previousElementSibling,v=inp.value.trim();if(!v)return;await saveDept(d,{gens:[...gensOf(d),...v.split(/[,，]+/).map(x=>x.trim()).filter(Boolean).map(n=>({id:rid(),name:n}))]});document.querySelector(`[data-addin="g-${d.id}"]`)?.focus();return}
   if(a==='delg'){if(!arm(b,'g'+b.dataset.g,'확인','삭제'))return;const gid=b.dataset.g;await saveDept(d,{gens:gensOf(d).filter(x=>x.id!==gid),members:d.members.map(m=>{if(m.gen!==gid)return m;const{gen,...rest}=m;return rest})});return}
   if(a==='svc'){const w=+b.dataset.w,cur=d.days||[];const nd=cur.includes(w)?cur.filter(x=>x!==w):[...cur,w];if(!nd.length){st('출석 요일은 하나 이상 있어야 해요');return}await saveDept(d,{days:nd.sort()});return}
   if(a==='addm'){const inp=b.previousElementSibling,v=inp.value.trim();if(!v)return;
-    await saveDept(d,{members:[...d.members,...v.split(/[,，\n]+/).map(x=>x.trim()).filter(Boolean).map(n=>({id:rid(),name:n}))]});
+    await saveDept(d,{members:[...d.members,...v.split(/[,，\n]+/).map(x=>x.trim()).filter(Boolean).map(n=>({id:rid(),name:n,joined:today}))]});
     document.querySelector(`[data-addin="${d.id}"]`)?.focus()}
   if(a==='delm'){if(!arm(b,'m'+b.dataset.m,'확인','빼기'))return;await saveDept(d,{members:d.members.map(m=>m.id===b.dataset.m?{...m,active:false}:m)})}
   if(a==='back')await saveDept(d,{members:d.members.map(m=>m.id===b.dataset.m?{id:m.id,name:m.name}:m)});
@@ -580,7 +588,7 @@ function renderDepts(){
     <details class="svbox gbox" style="padding:10px 14px;border-top:1px solid var(--line);margin:0" data-gopen="${esc(d.id)}"${(ui.gopen||new Set()).has(d.id)?' open':''}><summary class="lbl2">기수 ${gensOf(d).length?`${gensOf(d).length}개 <em style="font-style:normal;font-weight:400">(${gensOf(d).map(g=>esc(g.name)).join(', ')})</em>`:'<em style="font-style:normal;font-weight:400">(안 쓰면 비워 두세요)</em>'}</summary>
       ${gensOf(d).map(g=>`<div class="grow"><input type="text" data-d="${esc(d.id)}" data-g="${esc(g.id)}" data-f="gn" value="${esc(g.name)}" aria-label="기수 이름"><span class="cn">${d.members.filter(m=>!out(m)&&m.gen===g.id).length}명</span><button class="btn del" data-d="${esc(d.id)}" data-g="${esc(g.id)}" data-act="delg">삭제</button></div>`).join('')}
       <div class="grow"><input type="text" data-addin="g-${esc(d.id)}" placeholder="기수 추가 (예: 1기, 2기)"><button class="btn pri" data-d="${esc(d.id)}" data-act="addg">추가</button></div></details>
-    <div class="mlistbox${d.members.length>4?' scrolly':''}">${sortM(d,d.members.filter(m=>!out(m))).map((m,i)=>`<div class="mrow"><span class="no">${i+1}</span><input type="text" data-d="${esc(d.id)}" data-m="${esc(m.id)}" data-f="mn" value="${esc(m.name)}" aria-label="이름">${gensOf(d).length?`<select class="gsel" data-d="${esc(d.id)}" data-m="${esc(m.id)}" data-f="mg" aria-label="기수"><option value="">기수 없음</option>${gensOf(d).map(g=>`<option value="${esc(g.id)}"${m.gen===g.id?' selected':''}>${esc(g.name)}</option>`).join('')}</select>`:''}<button class="btn del" data-d="${esc(d.id)}" data-m="${esc(m.id)}" data-act="delm">빼기</button></div>`).join('')}
+    <div class="mlistbox${d.members.length>4?' scrolly':''}">${sortM(d,d.members.filter(m=>!out(m))).map((m,i)=>`<div class="mrow"><span class="no">${i+1}</span><input type="text" data-d="${esc(d.id)}" data-m="${esc(m.id)}" data-f="mn" value="${esc(m.name)}" aria-label="이름">${isNew(m,today)?'<small class="nw" title="'+esc(m.joined)+' 등록">새로 옴</small>':''}${gensOf(d).length?`<select class="gsel" data-d="${esc(d.id)}" data-m="${esc(m.id)}" data-f="mg" aria-label="기수"><option value="">기수 없음</option>${gensOf(d).map(g=>`<option value="${esc(g.id)}"${m.gen===g.id?' selected':''}>${esc(g.name)}</option>`).join('')}</select>`:''}<button class="btn del" data-d="${esc(d.id)}" data-m="${esc(m.id)}" data-act="delm">빼기</button></div>`).join('')}
     ${d.members.filter(out).map(m=>`<div class="mrow"><span class="out" style="flex:1">${esc(m.name)} (뺀 인원)</span><button class="btn" data-d="${esc(d.id)}" data-m="${esc(m.id)}" data-act="back">되돌리기</button></div>`).join('')}</div>
     <div class="add"><input type="text" data-addin="${esc(d.id)}" placeholder="이름 추가 (쉼표로 여러 명: 박노정, 송순남)"><button class="btn pri" data-d="${esc(d.id)}" data-act="addm">추가</button></div>
     <details class="bulk"><summary>기수별로 한꺼번에 추가</summary><p class="note" style="margin:6px 0">한 줄에 한 기수씩 "기수: 이름, 이름" 으로 적어요. 없는 기수는 새로 만들어져요.</p>
