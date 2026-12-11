@@ -665,6 +665,15 @@ function render(){
   if(ui.tab==='admin')renderAdmin();
 }
 
+/* 휴대폰 뒤로가기: 앱을 끄지 않고 열린 창 → 상세 화면 → 첫 화면 순서로 닫기 */
+function backOnce(){
+  if(ui.sheet&&!$('sheet').hidden){$('sheet').hidden=true;ui.sheet=null;return true}
+  if(ui.tab==='log'&&ui.view==='month'&&ui.lday){ui.lday='';render();return true}
+  if(ui.tab==='log'&&ui.lsel){ui.lsel='';ui.lgen='';render();return true}
+  if(!$('nav').hidden&&ui.tab!=='check'){ui.tab='check';saveUi();render();return true}
+  return false}
+try{history.replaceState({g:0},'');history.pushState({g:1},'')}catch(e){}
+addEventListener('popstate',()=>{if(backOnce()){try{history.pushState({g:1},'')}catch(e){}}else history.back()});
 if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js').catch(()=>{})}
 </script>
 </body>
