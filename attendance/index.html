@@ -200,6 +200,11 @@ input[type=time]{background:var(--paper);border:1px solid var(--line);border-rad
 .mrow .no{width:24px;color:var(--mute);font-size:13px;text-align:right}
 .btn.mv{min-width:44px;padding:9px}.btn:disabled{opacity:.35}
 .add input{flex:1}
+.usec summary{cursor:pointer;list-style:none;padding:12px 14px;font-weight:700;color:var(--mute);display:flex;gap:6px;align-items:center}.usec summary::-webkit-details-marker{display:none}
+.usec summary::after{content:'펼치기';margin-left:auto;font-size:12px;color:var(--navy)}.usec[open] summary::after{content:'닫기'}
+.usec.pend summary{color:#854F0B;background:light-dark(#fdf3e2,#3a2b10)}.usec.blk summary{color:var(--red)}
+.usec+.usec,.usec.act+.usec{border-top:1px solid var(--line)}
+.ushead{padding:12px 14px 4px;font-weight:700;color:var(--mute)}
 .urow{padding:12px 14px;border-top:1px solid var(--line)}
 .urow:first-child{border-top:0}
 .uh{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
@@ -647,14 +652,25 @@ async function loadUsers(){
 }
 function renderUsers(){
   const opts=u=>(role==='owner'?['pending','dept','admin','blocked']:['pending','dept','blocked']);
-  const rows=[...users].sort((a,b)=>(a.role==='pending'?0:1)-(b.role==='pending'?0:1));
-  $('uList').innerHTML=rows.length?rows.map(u=>{
+  const row=u=>{
     const self=u.id===user.uid,locked=self||(role!=='owner'&&u.role==='admin');
     return `<div class="urow"><div class="uh"><span class="nm">${esc(u.name)}${u.role==='pending'&&!self?'<span class="badge">대기</span>':''}<small>${esc(u.email)}</small></span>
       ${locked?`<span class="note" style="margin:0">${esc(self&&role==='owner'?ROLE.owner:ROLE[u.role]||u.role)}</span>`:`<select data-u="${esc(u.id)}" aria-label="등급">${opts(u).map(r=>`<option value="${r}"${u.role===r?' selected':''}>${ROLE[r]}</option>`).join('')}</select>`}</div>
       ${u.role==='dept'&&!locked?`<div class="dchk">${depts.map(d=>`<label><input type="checkbox" data-u="${esc(u.id)}" data-d="${esc(d.id)}"${(u.depts||[]).includes(d.id)?' checked':''}>${esc(d.name)}</label>`).join('')||'<span class="note">부서를 먼저 만들어 주세요.</span>'}</div>`:''}
-    </div>`}).join(''):'<div class="empty">아직 로그인한 사람이 없어요.</div>';
+      ${role==='owner'&&(u.role==='pending'||u.role==='blocked')&&u.id!==user.uid?`<div style="text-align:right;margin-top:6px"><button class="btn del" data-udel="${esc(u.id)}">목록에서 삭제</button></div>`:''}
+    </div>`};
+  ui.uopen=ui.uopen||{};
+  const act=users.filter(u=>u.role!=='pending'&&u.role!=='blocked'||u.id===user.uid).sort((a,b)=>(a.role==='admin'?0:1)-(b.role==='admin'?0:1)||String(a.name).localeCompare(String(b.name),'ko'));
+  const pen=users.filter(u=>u.role==='pending'&&u.id!==user.uid),blk=users.filter(u=>u.role==='blocked'&&u.id!==user.uid);
+  const sec=(key,title,list,cls)=>list.length?`<details class="usec ${cls}" data-usec="${key}"${ui.uopen[key]?' open':''}><summary>${title} <b>${list.length}명</b></summary>${list.map(row).join('')}</details>`:'';
+  $('uList').innerHTML=(users.length?'':'<div class="empty">아직 로그인한 사람이 없어요.</div>')
+    +sec('pending','승인 대기',pen,'pend')
+    +(act.length?`<div class="usec act"><div class="ushead">담당자 <b>${act.length}명</b></div>${act.map(row).join('')}</div>`:'')
+    +sec('blocked','차단',blk,'blk');
 }
+document.addEventListener('toggle',e=>{const el=e.target;if(el.dataset&&el.dataset.usec){ui.uopen=ui.uopen||{};ui.uopen[el.dataset.usec]=el.open}},true);
+$('uList').onclick=async e=>{const b=e.target.closest('[data-udel]');if(!b)return;if(!arm(b,'u'+b.dataset.udel,'한 번 더 누르면 삭제','목록에서 삭제'))return;
+  try{await deleteDoc(doc(db,'att_users',b.dataset.udel));users=users.filter(x=>x.id!==b.dataset.udel);st('삭제됨')}catch(err){console.error(err);st(errMsg(err,'삭제'))}renderUsers()};
 $('uList').onchange=async e=>{
   const t=e.target,u=users.find(x=>x.id===t.dataset.u);if(!u)return;
   let patch;
