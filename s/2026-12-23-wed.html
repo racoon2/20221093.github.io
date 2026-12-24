@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>그 이름 예수 · 말씀 클래스</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--ink:#1b1d21;--sub:#6b7280;--line:#e6e8ec;--accent:#12a37a;--accent-soft:#e7f6f1;--hl:#fff3b0}
+@media (prefers-color-scheme: dark){:root{--bg:#121417;--card:#1c1f24;--ink:#eceef1;--sub:#9aa1ab;--line:#2b2f36;--accent:#3cc99c;--accent-soft:#183a30;--hl:#5a4d10}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;height:100dvh;background:var(--bg);color:var(--ink);font-family:"Noto Sans KR",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+body{display:flex;flex-direction:column;max-width:720px;margin:0 auto}
+.top{flex:none;background:#000}
+.vid{position:relative;width:100%;aspect-ratio:16/9}
+.vid{max-height:38vh;width:min(100%,calc(38vh*16/9));margin:0 auto}
+.pbar{flex:none;position:relative;z-index:20;display:flex;align-items:center;justify-content:space-between;background:var(--card);padding:14px 14px calc(6px + env(safe-area-inset-bottom))}
+.pbar .line{position:absolute;left:0;right:0;top:0;height:3px;background:var(--line);pointer-events:none}
+.pbar .line i{position:absolute;left:0;top:0;bottom:0;width:var(--p,0%);background:var(--accent)}
+.pbar .line b{position:absolute;top:50%;left:var(--p,0%);width:13px;height:13px;margin:-6.5px 0 0 -6.5px;border-radius:50%;background:var(--accent)}
+.pbar .seek{position:absolute;left:0;right:0;top:-2px;height:20px;width:100%;margin:0;padding:0;opacity:0;cursor:pointer;-webkit-appearance:none;appearance:none;touch-action:none}
+.pbar .t{flex:1;font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums}
+.pbar .t.r{text-align:right}
+.pbar .btns{display:flex;align-items:center;gap:16px}
+.pbar .sk{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--sub);font:inherit;font-size:11px;cursor:pointer}
+.pbar .pp{flex:none;width:42px;height:42px;border-radius:50%;border:0;background:var(--accent);color:#fff;font-size:15px;cursor:pointer}
+.tabs .home{flex:none;width:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:var(--sub);text-decoration:none;font-size:10.5px;border-right:1px solid var(--line)}
+.tabs .home:active{color:var(--accent)}
+.mctl{display:none}
+.lm{border:1px solid var(--line);background:none;color:var(--sub);border-radius:999px;padding:4px 11px;font:inherit;font-size:12.5px;cursor:pointer;margin-left:6px}
+body.mini{display:flex!important;flex-direction:column;max-width:720px;height:100%;height:100dvh}
+body.mini .top{display:flex;align-items:center;gap:12px;padding:8px 12px;background:var(--card);border-bottom:1px solid var(--line)}
+body.mini .vid{flex:none;width:200px!important;background:#000;max-height:none;margin:0;border-radius:8px;overflow:hidden}
+body.mini .mctl{display:flex;flex:1;min-width:0;flex-direction:column;gap:6px}
+body.mini .head{display:none}
+body.mini .tabs,body.mini .scroll{border-left:0;margin:0}
+body.mini .scroll{flex:1}
+.mctl .mt{font-size:13px;font-weight:500;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mctl .mr{display:flex;align-items:center;gap:8px}
+.mctl .pp{flex:none;width:36px;height:36px;border-radius:50%;border:0;background:var(--accent);color:#fff;font-size:14px;cursor:pointer}
+.mctl .tm{font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums;flex:1}
+.mctl .ex{flex:none;border:1px solid var(--line);background:none;color:var(--sub);border-radius:999px;padding:5px 10px;font:inherit;font-size:12px;cursor:pointer}
+@media (min-width:900px){
+  .pbar{grid-column:1/3;grid-row:4}
+  body{max-width:1280px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(400px,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;height:100vh;height:100dvh;column-gap:0}
+  .top{grid-column:1;grid-row:1/3;background:#000;display:flex;align-items:center;justify-content:center}
+  .vid{max-height:none;width:100%}
+  .head{grid-column:1;grid-row:3;align-self:start;border-bottom:0;padding:14px 18px}
+  .head h1{font-size:20px}
+  .tabs{grid-column:2;grid-row:1;border-left:1px solid var(--line)}
+  .scroll{grid-column:2;grid-row:2/4;border-left:1px solid var(--line);background:var(--bg)}
+}
+.vid #yt,.vid iframe{position:absolute;inset:0;width:100%;height:100%}
+.head{flex:none;background:var(--card);padding:10px 14px;border-bottom:1px solid var(--line)}
+.hrow{display:flex;justify-content:space-between;align-items:center}
+.bm{border:1px solid var(--line);background:none;color:var(--sub);border-radius:999px;padding:4px 11px;font:inherit;font-size:12.5px;cursor:pointer}
+.bm.on{color:#fff;background:var(--accent);border-color:var(--accent)}
+.back{display:inline-block;font-size:13px;color:var(--accent);text-decoration:none;margin-bottom:4px;font-weight:500}
+.head h1{font-size:16px;margin:0 0 2px;line-height:1.35}
+.head .meta{font-size:12.5px;color:var(--sub)}
+.tabs{flex:none;display:flex;background:var(--card);border-bottom:1px solid var(--line)}
+.tabs button{flex:1;border:0;background:none;padding:11px 0;font:inherit;font-size:14.5px;color:var(--sub);border-bottom:2px solid transparent;cursor:pointer}
+.tabs button.on{color:var(--ink);font-weight:700;border-color:var(--accent)}
+.scroll{flex:1;overflow-y:auto;position:relative}
+section{display:none;padding:10px 14px 40px}
+section.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+.card h2{font-size:15px;margin:0 0 10px}
+.card p{margin:0;font-size:calc(15px * var(--fz,1));line-height:1.75}
+.kw{display:flex;flex-wrap:wrap;gap:6px}.kw span{font-size:13px;background:var(--accent-soft);color:var(--accent);padding:5px 10px;border-radius:999px}
+ol.pts{margin:0;padding:0;list-style:none;counter-reset:p}
+ol.pts li{counter-increment:p;position:relative;padding:0 0 14px 34px;font-size:15px;line-height:1.7}
+ol.pts li::before{content:counter(p);position:absolute;left:0;top:1px;width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center}
+ol.pts li b{display:block} ol.pts li small{color:var(--sub);font-size:13.5px}
+.chap a{display:flex;gap:12px;padding:9px 0;border-top:1px solid var(--line);text-decoration:none;color:var(--ink);font-size:14.5px}
+.chap a:first-child{border-top:0}
+.chap time{color:var(--accent);min-width:44px;font-weight:500;font-variant-numeric:tabular-nums}
+.tools{display:flex;gap:8px;align-items:center;padding:0 0 8px}
+.tools input{flex:1;font:inherit;font-size:15px;padding:10px 13px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);outline:none}
+.follow{flex:none;border:1px solid var(--line);background:var(--card);color:var(--sub);border-radius:999px;padding:8px 11px;font:inherit;font-size:12.5px;cursor:pointer}
+.follow.on{color:var(--accent);border-color:var(--accent)}
+.count{font-size:12.5px;color:var(--sub);min-height:0}
+.tip{font-size:12.5px;color:var(--accent);background:var(--accent-soft);border-radius:10px;padding:8px 12px;margin-bottom:6px}
+.seg{display:flex;gap:10px;padding:13px 4px;border-bottom:1px solid var(--line);border-radius:10px}
+.seg.now{background:var(--accent-soft)}
+.av{flex:none;width:30px;height:30px;border-radius:50%;background:var(--accent);color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.who{font-size:13px;color:var(--sub);margin-bottom:3px}
+.who button{border:0;background:none;color:var(--accent);font:inherit;font-size:13px;margin-left:6px;padding:0;cursor:pointer;font-variant-numeric:tabular-nums}
+.tx{font-size:calc(15.5px * var(--fz,1));line-height:1.85;word-break:keep-all}
+ol.pts li{font-size:calc(15px * var(--fz,1))!important}
+.gear{flex:none;border:1px solid var(--line);background:var(--card);color:var(--sub);border-radius:999px;padding:8px 11px;font:inherit;font-size:12.5px;cursor:pointer}
+.tools input{min-width:0;width:0}
+.setp .row{flex-wrap:wrap}
+.setp{display:none;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.setp.on{display:block}
+.setp .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.setp .lb{font-size:13.5px;font-weight:500}
+.fsz{display:flex;gap:4px}
+.fsz button{border:1px solid var(--line);background:none;color:var(--sub);border-radius:8px;min-width:38px;padding:6px 0;cursor:pointer;font-family:inherit}
+.fsz button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.setp .pv{margin-top:10px;font-size:calc(15.5px * var(--fz,1));line-height:1.8;color:var(--sub)}
+.w{cursor:pointer;border-radius:3px}
+.w.say{background:var(--accent);color:#fff}
+mark{background:var(--hl);color:inherit;border-radius:3px}
+.hide{display:none}
+.note{font-size:12.5px;color:var(--sub);line-height:1.6;padding:14px 4px 0}
+body.mini{display:flex!important}
+</style>
+</head>
+<body>
+<div class="top"><div class="vid"><div id="yt"></div></div><div class="mctl"><div class="mt"><a href="../sermon.html" style="color:var(--accent);text-decoration:none;margin-right:6px" aria-label="말씀 클래스로">←</a><span id="mtitle"></span></div><div class="mr"><button class="ex" id="ex">영상 크게</button></div></div></div>
+<div class="head">
+  <div class="hrow"><a class="back" href="../sermon.html">← 말씀 클래스</a><span><button class="bm" id="bm">☆ 저장</button><button class="lm" id="lm">🎧 듣기 모드</button></span></div>
+  <h1>그 이름 예수</h1>
+  <div class="meta">마태복음 1장 18~25절 · 임헌규 담임목사 · 세종월드교회 수요예배 · 2026. 12. 23</div>
+</div>
+<nav class="tabs"><a class="home" href="../sermon.html" aria-label="홈으로"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg><span>홈</span></a><button class="on" data-t="txt">스크립트</button></nav>
+<div class="scroll" id="scroll">
+<section id="txt" class="on">
+  <div class="tip">💡 단어를 누르면 영상이 그 부분부터 재생돼요</div>
+  <div class="tools"><input id="q" type="search" placeholder="스크립트 검색"><button class="follow on" id="follow">따라가기 ON</button><button class="gear" id="gear" aria-label="설정">⚙</button></div>
+  <div class="setp" id="setp"><div class="row"><span class="lb">글자 크기</span><div class="fsz" id="fsz"></div></div><div class="pv">하나님은 예배하는 자를 찾으십니다. 아멘.</div><div class="row" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)"><span class="lb">건너뛰기 시간</span><div class="fsz" id="skp"></div></div></div>
+  <div class="count" id="cnt"></div>
+  <div id="list"></div>
+  <p class="note">유튜브 자동 자막을 바탕으로 정리했습니다. 잘못 인식된 성경 인명·지명 등은 바로잡았습니다. 단어별 재생 위치는 문단 시간을 기준으로 계산한 값이라 몇 초 정도 차이가 날 수 있어요.</p>
+</section>
+
+</div>
+<div class="pbar">
+  <div class="line" id="line"><i></i><b></b></div>
+  <input class="seek" type="range" id="sk" min="0" max="1000" value="0" aria-label="재생 위치">
+  <span class="t" id="tm">0:00</span>
+  <div class="btns">
+    <button class="sk" id="bk" aria-label="10초 뒤로">-10</button>
+    <button class="pp" id="pp" aria-label="재생/일시정지">▶</button>
+    <button class="sk" id="fw" aria-label="10초 앞으로">+10</button>
+  </div>
+  <span class="t r" id="td">0:00</span>
+</div>
+<script>
+const VID="EJKDAOPQGXA", END=2418;
+const T=[["0:03", "여러분 구약은요. 어 구원의 문제를 해결하기 위해서 두 가지를 거론했습니다. 하나는 뭐냐면 어 할례가 되었느냐. 또 두 번째는 뭐죠? 어 율법을 가지고 있느냐. 이 두 가지로 구원의 문제를 해결할 수 있다고 생각했습니다. 근데 이 두 가지는 누구에게 갖고 있는 거냐면 선민에게 갖고 있습니다. 선민은 뭡니까? 하나님의 백성을 얘기하는 겁니다. 이스라엘 백성들을 하나님의 백성이라고 얘기했고 그들은 우리는 벌써 이미 하나님의 자녀가 됐고 구원받았다. 그 증표가 뭐냐 할 때 좀 아까 얘기한 대로 할례와 어 율법입니다. 이 두 가지가 저들에게는 굉장히 중요한 거였습니다. 그래서 이 두 가지를 갖고 있지 않는 많은 사람들은 대부분 다 뭡니까? 이방인이 되었고 하나님의 자녀가 되어 있지 않다라고 얘기합니다. 근데도 불구하고 저들은요 구원을 받았음에도 불구하고 아직도 뭐 하고 있죠? 제사제도가 끊임없이 이루어지고 있었습니다. 이 제사제도에는 여러 가지 것들이 있죠.", [[0, 3.0], [13, 11.0], [30, 19.0], [48, 27.0], [61, 35.0], [78, 43.0], [94, 51.0], [107, 60.0]]], ["1:07", "뭐 속건제, 소제, 화목제 뭐 그런 여러 가지가 있겠지만 거기에 따라서 어 제사를 드리는 그 목록입니다. 그렇죠? 이 모든 것들 중에 어 하나가 뭡니까? 그렇죠? 하나님 앞에 제사 지낼 때 그냥 올 수 없다는 겁니다. 그래서 뭘 갖고 왔죠? 저들은 짐승을 대신 갖고 왔죠. 왜 그럴까요? 죄 사함을 받기 위한 방법입니다. 죄 사함을. 그래서 어 1년에 한 번씩 치렀던 이 죄 사함, 이 제사를 통해서 저들은 짐승을 갖고 오기도 하고 그것도 크고 작은 거는 그들의 어떤 어 그들의 물질 능력에 따라서 구별된 겁니다. 그래서 그 갖고 와 갖고 거기서 제사를 지냈거든요. 그러다 보니까 그것이 구약에는 그 제사제도라는 게 있었습니다. 그게 자기의 죄를 깨끗하게 씻는 방법입니다. 근데 여러분들 신약에 와서 지금 예수님이 이 땅에 오신 이유와 목적이 뭐냐? 이 죄, 어 제사제도를 해결한 문제 아닙니까? 그거는 결국은 뭘 해결해야 되죠? 죄 문제를 해결해야 되는 겁니다.", [[0, 67.0], [11, 72.0], [16, 76.0], [35, 84.0], [51, 92.0], [72, 99.0], [88, 108.0], [105, 118.0], [122, 126.0]]], ["2:12", "구약에서는 그럼 죄 문제가 완전하게 해결된 게 아니죠. 그죠? 그래서 뭡니까? 저들은 그거를 가지고 완전하게 해결되지 못했기 때문에 늘 제사들을 통해서 그들이 죄 사함이 해결되고 그런 걸로 생각을 했습니다. 신약에 와서 예수님이 이 땅에 오심을 통해서 가장 먼저 해결된 게 뭐죠? 그렇죠? 제사제도가 해결됨을 통해서 뭐하고 뭐가 나눠졌죠? 성소와 지성소가 나눠졌습니다. 그죠? 그러니까 지성소에는 누구만 들어가는 거죠? 대제사장만 들어가서 어 성소에는 성도들이 들어가 있겠죠. 그래서 그들의 그들의 죄를 어 그들의 모양만큼이나 가지고선 뭡니까? 그 짐승들을 가지고 들어가고 그리고선 죄 문제가 해결이 됐던 걸 기억합니다. 그 우리 인생 속에서 가장 큰 험난함과 어 사망의 이유가 뭡니까? 죄에 대한 문제 때문에 벌어진 겁니다. 그 죄 문제를 깔끔하게 해결하는 방법은 완전한 죄가 해결되는 거죠. 완전한 죄가. 그러다 보니까 뭐예요? 어, 짐승을 가지고는 완전한 죄를 해결할 수 없다는 걸 안 겁니다. 그래 누굴 보낸 겁니까?", [[0, 132.0], [14, 139.0], [29, 147.0], [41, 152.0], [52, 160.0], [64, 167.0], [77, 176.0], [94, 184.0], [109, 192.0]]], ["3:22", "하나님께서 당신의 아들 예수님을 이 땅에 보내신 겁니다. 예수님의 죽으심으로 그의 피로 말미암아 우리가 죄 사함을 받고 하나님의 자녀가 되었습니다. 아멘. 그것도 또 하나님을 믿지 않은 사람한테는 별 의미는 없습니다. 어, 왜냐면은 거기에는 하나님을 믿는 자기 백성을 그들의 죄에서 구원할 자이심이라. 자기 백성이라는 말이 더 중요합니다. 자기 백성을 그들의 죄에서 구원할 자로 예수님 오셨습니다. 구약에서는 메시아로 오신다고 소문이 나서 메시아 사상이 큽니다. 그래서 메시아가 언제 오시냐? 메시아가 우리 말로 하면 구세주라는 뜻입니다. 구세주가 언제 와서 우리의 문제를 해결할 것이냐? 구약에서의 구세주는 뭐 때문에 만들어진 거죠? 전쟁 때문에 많이 만들어진 거죠. 늘 이스라엘 백성들에게 있었던 게 전쟁이었습니다.", [[0, 202.0], [14, 209.0], [21, 213.0], [36, 221.0], [54, 232.0], [72, 243.0], [91, 252.0]]], ["4:15", "어디든지 가면 전쟁이 있었고 끊임없는 전쟁이 계속 이루어졌습니다. 이 전쟁이 이루어졌다는 건 너무 고달픈 거 아닙니까? 지금도 우리 안에서 아직도 아 이제 어찌 우리 그날을 6·25 전쟁. 지금도 우리는 6·25 경험도 못한 분들이 몇몇 빼놓고는 뭐 거의 대부분일 수 있습니다. 그런데 그런 6·25도 경험되지 않으면서도 6·25 하면 잊을 수 없고 정말 아 치가 떨리고 더 이상 생각하기 싫은 그런 거잖아요. 많은 사람이 죽게 되고 이산가족이 생기고 그렇지 않습니까? 분열이 돼 가지고 나라가 쪼개지기도 하고 이런 위기 상황을 만들어내는 것 전쟁입니다. 이스라엘 백성들도 늘 전쟁 때문에 그들은 고통스러워할 수밖에 없었습니다. 그래서 늘 그들에게 외쳤던 것 중에 하나가 뭡니까? 샬롬 아닙니까? 샬롬은 뭐죠? 평화의 왕으로 오신 예수 그리스도를 상징하는 겁니다. 샬롬입니다. 우리 이제 좀 편안하게 살고 싶습니다. 우리 전쟁이 없는 것, 죽지 않는 것, 사망이 없는 것, 그런 곳에서 우리 평화롭게 살고 싶습니다. 그게 샬롬이란 단어입니다.", [[0, 255.0], [15, 262.0], [31, 270.0], [49, 278.0], [66, 287.0], [80, 295.0], [92, 302.0], [112, 311.0], [129, 318.0]]], ["5:22", "그죠? 그래서 예수님이 이 땅에 오실 때 뭐라 뭘로도 오신 겁니까? 평화의 왕으로도 오신 거 아닙니까? 평화의 왕으로도 오셨습니다. 그러면서 이제는 전쟁이 없는 거. 이제는 전쟁이 깔끔하게 해결되고 어 정리되는 거 이게 뭡니까? 우리가 추구하는 메시아입니다. 그리고 신약에 와서는 그 메시아를 그리스도로 상징합니다. 그리스도는 뭡니까? 그것도 똑같이 뭘 얘기하는 거죠? 그렇죠. 구세주를 얘기하는 겁니다. 구원자를 얘기하는 겁니다. 그리스도로도. 어, 그러니까 구약에서는 히브리어라면 신약에선 헬라어가 얘기가 되겠죠. 그러니까 메시아, 그리스도 같은 단어입니다. 뭐라고요? 구세주입니다. 구주가 나셨으니라고 얘기합니다. 구주가 나셨으니 어디예요? 다윗의 동네에 구주가 나셨으니 곧 그리스도 주시니라. 아멘.", [[0, 322.0], [21, 331.0], [35, 339.0], [43, 345.0], [60, 354.0], [71, 361.0], [86, 372.0]]], ["6:12", "누가복음 2장에 얘기하는 거 아닙니까? 아, 그래서 지극히 높은 곳에서는 하나님께 영광이요 땅에서는 하나님이 기뻐하신 사람들 중에 평화로다. 봐요. 여기도 뭘 얘기합니까? 평화 얘기하는 겁니다. 음. 평화. 그니까 하나님께서 구원하실 그 땅에는 항상 뭐가 있어야 됩니까? 평화가 있어야 됩니다. 하나님이 우리를 돌보시는 그 평화가 있어야 되고 하나님은 우리를 책임져 주시고 다스리시고 통치하는 하나님의 거룩한 나라. 그 나라가 지금 우리 앞에 있는 나라입니다. 아멘. 그래서 제가 얘기했죠. 그 전까지는 항상 하나님의 나라 천국 하면 죽어서 가는 나라라고 얘기했던 거. 우리가 죽어야 가는 나라입니다. 천국은. 그건 영토적인 장소적인 의미에서의 천국을 얘기한다면 지금은 뭡니까? 하나님이 우리를 주의 자녀로 다스리고 이끌어 가시고 통치하시고 돌보시고 복 주시고. 아멘. 아멘.", [[0, 372.0], [13, 379.0], [28, 388.0], [36, 394.0], [54, 402.0], [63, 407.0], [79, 415.0], [92, 423.0]]], ["7:10", "그리고 악한 사단 마귀를 나사렛 예수 이름으로 명하노니라고 할 때에 저가 도망가는 걸 보면서 하나님의 나라가 이미 너희에게 임하였느니라고 우리에게 강력하게 말씀하십니다. 아멘. 그죠? 그렇게 말씀하시죠. 그래서 우리는 뭡니까? 평화의 나라, 평화의 왕 예수 그리스도가 이 땅에 오셔서 세상의 어두움의 것들을 질서를 만들어 내시는 거. 그거는 처음으로 얘기하자면 뭡니까? 창세기에 갔을 때 제일 처음이 뭐죠? 태초에 하나님이 천지를 창조하시니라. 땅이 혼돈하고 공허하며 흑암이 깊음 위에 있고 하나님의 영은 수면 위에 운행하시니라. 그러면서 하나님이 빛이 있으라 하시니 빛이 있었고 이 빛이 하나님이 보시기에 좋았더라 하면서 얘기 나오는 거 있잖아요. 그 앞장에서부터 뭡니까? 처음부터 세상은 카오스였다는 거죠. 카오스는 우리말로 하면 혼돈입니다.", [[0, 430.0], [16, 438.0], [23, 444.0], [38, 452.0], [52, 459.0], [71, 470.0], [91, 478.0]]], ["8:05", "혼돈은 무질서입니다. 그니까 무질서면은 거기는 뭐 정신없이 어지러졌느냐? 아니요. 있을 게 없는 것도 혼돈 아닙니까? 있을 게 있어야 됩니다. 근데 있을 게 없더라는 거죠. 그게 무질서한 겁니다. 그렇죠? 여러분들 집안에서도 그렇죠. 갑자기 뭔가를 찾고 싶어서 찾는데 생각이 안 나죠. 그럼 어떻게 됩니까? 집안을 온통 지저분하게 만들지요. 처음부터 여기저기 찾아보다가 안 되게 생겼으면 서랍을 열어보고 여기도 열어보고 저기도 열어보고 여러분들 정리하면서 합니까? 찾느라고 정신없어서 흐트러 놓고 엽니까? 대부분 흐트러 놓고 열 겁니다. 왜? 있을 걸 못 찾았을 때가 혼돈입니다. 하나님이 이 땅을, 이 땅을 창조하실 때 세상을 만드셨을 때 그 땅에는 뭡니까? 아무것도 없었다는 거죠.", [[0, 485.0], [12, 493.0], [24, 500.0], [28, 502.0], [43, 511.0], [56, 518.0], [70, 525.0], [78, 531.0]]], ["8:59", "그거를 뭐라고 합니까? 무질서, 혼돈이라고 합니다. 그래서 그때부터 뭘 만들어 놨죠? 있어야 될 것을 만들어 내셨죠. 빛을 만들어 내시고 그죠? 그러면서 거기 하나하나 뭐 바다도 만들어 내시고 땅도 만들어 내시고 그리고 각종 식물들 동물들 만들어 내시고 그러지 않을까요? 그런 것들이 다 뭡니까? 있어야 됩니다. 그런데 없었잖아요. 없는 것을 뭐라 했다고요? 혼돈이라고 카오스라고 얘기한 겁니다. 그리고 하나님께서 그 땅의 주인이 되셔서 저들을 인도하시고 이끌어가고 통치하셔야 됐습니다. 그래서 그 통치하는 걸 뭐라 합니까? 코스모스라고 합니다. 그걸 보고 뭐라 한다고요? 질서라고 얘기합니다. 하나님께서 세상에 질서 있게 만들어 내신 겁니다. 그 질서는 다 뭡니까? 혼돈 상황에서는 무질서가 우리한테는 어 전폭적입니다.", [[0, 539.0], [14, 546.0], [29, 552.0], [44, 560.0], [57, 568.0], [71, 576.0], [79, 581.0], [90, 586.0]]], ["9:52", "우리 인생 속에서도 예수 그리스도가 계시지 않다면 우리 인생은 이미 무질서한 겁니다. 우리 속에 주께서 계셔야 되고 성령이 내 안에 계셔야 되지 않을까요? 아멘. 그 성령이 계시면서 우리는 뭡니까? 하나님이 만들어 주시는 피조물로서의 질서를 만들어 가는 완전한 자가 되는 겁니다. 아멘. 근데 예수 그리스도 하나님이 우리 안에 안 계시면 성령님이 우리 안에 안 계시면 있어야 될 게 없잖아요. 있어야 될 게 없는 게 뭐죠? 그렇죠? 카오스, 혼돈입니다. 오늘 우리 안에 누가 계셔야 돼요? 성령님 계셔야 되잖아요. 아멘. 그죠? 예수님이 요한복음 14장에 보니까 뭐라고 합니까? 내가 떠나가는 것이 아 너희에게도 좋다고 얘기하시죠. 그러면서 내가 떠나가면 누가 온다고 합니까? 또 다른 보혜사가 오겠다고 얘기하죠. 그 또 다른 보혜사는 누굽니까?", [[0, 592.0], [15, 600.0], [29, 606.0], [40, 612.0], [61, 621.0], [77, 629.0], [94, 637.0]]], ["10:43", "성령님이거든요. 성령님은 어디로 오십니까? 우리 안으로 들어오시죠. 그죠? 성령님은 내 안에 들어오십니다. 그래서 하나님의 나라는 눈으로 볼 수 없고 어디에 있습니까? 내 안에서 운행하고 있는 거죠. 그리고 내 안에 하나님의 나라는 누가 통치합니까? 성령님이 통치하시겠죠. 아멘. 그리고 그 통치에 다스림을 받는 우리의 영혼, 우리의 심령이 하나님을 향해서만 질서를 만들어 낼 수 있는 거. 그래서 우리는 하나님과 함께해야 우리 인생은 뭡니까? 완전한 자로 걸어갈 수 있는 겁니다. 그게 바로 뭐예요? 성화의 과정입니다. 하나님이 계시지 않는다면 우리는 늘 불완전하고 또 불편하고 힘들 겁니다. 어떤 기준에 향해서 갈 수도 없고 뭐에 맞춰서 갈 수도 없고 어떤 게 옳으냐 그르냐도 분별할 수 없고 정확하게 어떤 게 맞는지 틀리는지도 알 수 없는 게 우리의 현실입니다. 그 현실 속에서 우리가 하나님께서 우리에게 함께하심을 통해서 우리는 그 현실 속에서 뭘 만들어 가야 되죠? 질서를 만들어 가는 겁니다.", [[0, 643.0], [7, 647.0], [26, 656.0], [36, 661.0], [52, 669.0], [71, 680.0], [81, 689.0], [99, 696.0], [115, 704.0]]], ["11:52", "죄는 그럼 뭡니까? 우리를 죽게 만드는 거죠. 그 전에 죄는 뭘 얘기하는 겁니까? 무질서를 얘기하는 겁니다. 왜 무질서를 얘기하는지 한번 돌아볼까요? 창세기로 다시 한번 가 봅시다. 그럼 거기에는 뭐가 나옵니까? 아담과 하와가 나옵니다. 인류의 조상이라고 하고 먼저 아담을 만들어 내시고 두 번째 하와를 만들어 내셨습니다. 그리고 난 다음에 뭐 얘기합니까? 이 동산의 모든 나무의 실과를 네 마음대로 다 정복하고 다스리고 통치하고 이름도 짓고 네 알아서 하거라고 말씀하십니다. 단 거기에 있는 동산 중앙에 있는 선악과는 먹지 말거라. 그거는 건들지도 말고 쳐다보지도 말고 건들지도 말고 그리고 생각지도 하지 말아라고 얘기하십니다. 그 선악이 뭘 얘기하는 겁니까? 하나님과 우리 인간에 뭘 만드는 겁니까? 구분, 구분 능력을 만드는 거예요. 구분하는 능력, 구별하는 능력입니다. 이거를 건드리는 순간 이게 뭐가 되죠?", [[0, 712.0], [20, 720.0], [33, 726.0], [54, 735.0], [68, 743.0], [76, 747.0], [91, 755.0], [105, 762.0]]], ["12:48", "뱀이 와서 뭐라고 얘기합니까? 너 이거 먹으면 하나님처럼 되리라. 이게 벌써 질서가 깨진 겁니다. 어떻게 피조물이 유능해져 갖고 아 창조자가 될 수가 있을까요? 어떻게 피조물이 아무리 뛰어나다고 전능자가 될 수 있을까요? 그런데 거기에 뱀이 속이는 게 뭐죠? 네가 선악을 먹는 순간에는 너도 눈이 밝아져서 하나님처럼 되리라. 이게 무질서한 겁니다. 질서는 뭐죠? 하나님이 계시고 우리는 하나님이 만드신 바, 보시기에 좋았더라. 하나님 앞에 절대적으로 사랑받을 존재. 하나님으로부터 절대적으로 우리의 인생을 맡겨야 될 존재. 아멘. 하나님 앞에 절대적으로 우리의 삶을 그분이 통치하고 다스리도록 내어 맡겨야 되는 오늘의 현실. 그 속에 꼭 사탄이는 뭡니까? 하나님과 나를 헷갈리게 만들어 놓습니다.", [[0, 768.0], [14, 775.0], [31, 785.0], [37, 788.0], [46, 795.0], [49, 798.0], [62, 806.0], [72, 812.0], [88, 821.0]]], ["13:47", "그래서 여러분들 하나님과 비슷한 모형을 띠고 있는 게 뭡니까? 우상입니다. 이 우상의 역할이 뭐죠? 하나님과 동등하다는 것이 우상 아닙니까? 그 우상의 가장 근본적인 게 뭔지 아십니까? 인간이에요. 우상에 가장 근본적인 게 인간입니다. 여러분. 아 20세기에 철학 하면 아주 유명한 철학 중 하나가 있죠. 그게 뭡니까? 실존주의입니다. 실존주의가 무슨 뜻인지 압니까? 지 마음대로 하는 겁니다. 실존주의 자체가 지 마음대로 하고 지가 선택하고 지가 결정하고 지가 미래를 설계합니다. 그게 실존주의입니다. 그래서 많은 사람들한테는 좋지요. 근데 그다음의 문제가 뭘까요? 그다음의 문제가 답이 없잖아요.", [[0, 827.0], [9, 830.0], [20, 838.0], [32, 847.0], [47, 854.0], [62, 862.0], [72, 870.0], [76, 872.0]]], ["14:37", "답이 없잖아요. 답이. 여러분 그렇지 않습니까? 답이 없잖아요. 이게 답이 있어야 되는데 마음대로 막 써 놓고 나중에 그게 답이라고 하면 이걸 어떻게 뭘로 합니까? 실존주의 역할이 그거예요. 뭡니까? 내 마음대로 하라. 이거 아닙니까? 네가 하고 싶은 대로 해라. 네가 원하는 대로 하라. 그겁니다. 근데 성경으로 돌아가면 그게 바로 뭡니까? 죄잖아요. 그게 죄 아닙니까? 네 마음대로 하는 게 죄잖아요. 네 안에 누가 있다는 겁니까? 주인이 있다는 거 아닙니까? 너를 만드신 자가 있다는 거잖아요. 그죠? 너를 만드신 자가. 여러분 제가 신학교 다닐 때 2학년 정도 됐을 때 종교 철학이라는 걸 배웠는데 존 힉이라는 사람이 쓴 책에 종교 철학이라는 책이 한 권 있었는데 그 수업 어 주교재로 썼단 말이에요. 거기 보면요. 하나님이 계시다는 걸 어떻게 하느냐 하는 것에 거기에 대해서 존재론적으로 증명하는 것 중에 하나의 예화가 있습니다. 그게 뭐냐면요. 어떤 사람이 어 사막을 거닐고 있는데 사막에서 시계를 주웠다는 거죠.", [[0, 877.0], [8, 883.0], [25, 891.0], [49, 902.0], [65, 910.0], [72, 914.0], [89, 921.0], [106, 928.0], [125, 936.0]]], ["15:44", "시계를. 이게 뭐지? 시계다 이거죠. 근데 이 시계가 우연히 만들어졌겠느냐라고 얘기하는 겁니다. 누군가 만들어 놨으니까 시계가 생겼지. 이 시계가 우연히 만들어질 일 없지 않습니까? 그런 것처럼 우리가 이 땅에 설계되고 이 땅에 태어날 때부터 수많은 것들이 보여지는 것은 누군가가 만들어 냈다는 거 아닙니까? 그 누군가가 누굽니까? 아, 그렇죠. 창조주 하나님을 얘기하는 겁니다. 아멘. 아멘. 우리가 존재하는 것도 그냥 어떻게 아메바가 어쩌고 저쩌고 하는 그런 진화론적인 그런 사고방식이 아니라 이렇게 정교하게 만든 분이 하나님이시라는 거죠. 아멘. 이 모든 계산 앞에서 그렇지 않습니까? 때가 되면 시간이 되면 그리고 또 우리 안에 뭔가 하나하나가 정교하게 정확하게 만들어진다면은 누군가가 손을 대지 않고서는 우연으로 될 수 없는 거 아닙니까? 낮과 밤도 마찬가지잖아요. 밤이 되었더라, 낮이 되었더라.", [[0, 944.0], [5, 948.0], [12, 952.0], [28, 958.0], [48, 968.0], [54, 971.0], [68, 979.0], [74, 983.0], [81, 987.0], [96, 996.0]]], ["16:44", "이것도 뭡니까? 우연히 만들어진 게 아니라 하나님의 창조에 걸려 있는 내용 아닙니까? 그러면서 그것들이 다 뭐예요? 내 마음대로 할 수 없다는 게 뭐죠? 하나님이 우리의 주인이 되셔서 우리 각자의 한 사람 한 사람에게 뭘 하고 있다는 거죠? 하나님이 우리를 인도하고 있고 이끌어 가서 하나님의 자녀로서의 모양을 만들어 내는 거. 그게 창조 원리거든요. 그게 구원의 원리입니다. 예수님이 이 땅에 오신 것도 그 질서입니다. 이제 네 맘대로 하지 마. 이제 네 생각대로 하지 마. 죄도 맘대로 짓지 마. 그러면서 우리가 예수 믿으면서 우리 하나님 앞에 얻은 게 있죠. 그게 뭡니까? 예수 믿지 않은 사람한테는 죄에 대해서 브레이크가 안 걸려 있습니다. 근데 예수 믿는 순간 성령께서 우리를 다스리고 통치하고 인도하시잖아요. 그러면 우리가 죄를 안 지을 수 있다는 거예요. 죄를 거부할 수 있다는 거예요. 나는 죄 안 짓겠습니다 하면 성령께서 우리의 죄 안 짓도록 도와준다는 거예요? 안 도와준다는 거예요? 도와준다는 거예요. 근데 문제가 뭐죠? 죄가 스릴이 있거든요. 죄가 지을 만하거든요.", [[0, 1004.0], [15, 1011.0], [34, 1019.0], [49, 1027.0], [52, 1029.0], [62, 1034.0], [80, 1043.0], [97, 1050.0], [110, 1058.0], [133, 1066.0]]], ["17:55", "죄 짓고 난 다음에는 후회가 돼도 죄짓는 과정은 그렇게 달콤하고 재밌을 수가 없다 이거죠. 어디처럼? 아담과 하와처럼. 아담과 하와가 죄짓기 전에 선악과를 먹을 때는 뭡니까? 얼마나 스릴이 있어요. 먹고 나니까 눈이 밝아진 거 같고 먹고 나니까 뭔가 느낌이 틀려진 거 같고 새로워진 거 같고 오감각에 뭔가가 막 희한하게 예 조금 전하고 달라진 그 모습. 당신도 먹어 봐. 그래 가지고 아담까지 꿀꺽 먹고 둘이서 난리가 났죠. 그거 잠깐이었다는 거예요. 그다음에는 뭐죠? 숲으로 돌아다녔죠. 부끄럽고 창피하고 서로 쳐다보면서 가랑잎으로 가리고 있고 그죠? 그런 잎으로 가리고 다니면서 뭐 합니까? 내 벗은 게 창피해지고 부끄러워지고 그런 거죠. 그러면서 뭐예요? 하나님이 만드신 동산 안에 살 수 있는 자격이 박탈된 겁니다. 여러분, 죄라는 것은 내 마음대로 살 때 만들어지는 결과입니다.", [[0, 1075.0], [15, 1084.0], [28, 1091.0], [51, 1100.0], [67, 1110.0], [79, 1118.0], [105, 1131.0]]], ["18:57", "내가 내 생각대로, 내 의지대로, 내가 하고 싶은 대로. 거기에 죄는 엄청난 스릴을 만들어 내지만 그다음으로는요. 너무나 많은 후회를 만들어 내지 않을까요? 내가 왜 그랬을까? 내가 왜 그랬을까? 다윗도 그랬을 겁니다. 어 전쟁 중에 자기의 장수들은 자기를 위해서 그 나라를 위해서 목숨을 걸고 전쟁에서 싸우고 있을 때 다윗은 같이 나갔어야 된다. 안 나갔습니다. 궁궐 안에 있었습니다. 밧세바의 목욕하는 소리를 들었는지 봤는지는 모르겠지만 이뻐 보여서 오라고 하고 그 여자는 자기를 위해서 싸우는 어 장군의, 자기 신하의, 그 장군의 와이프 아닙니까? 그 여자 범하고 나서 그리고 나중에는 그 여자의 남편도 전쟁에 가장 최전선으로 가게 해서 죽이게 만들고 그리고 나서 데려와서 같이 살게 만드는 일.", [[0, 1137.0], [16, 1147.0], [31, 1156.0], [49, 1164.0], [62, 1170.0], [79, 1179.0], [90, 1186.0]]], ["19:53", "그리고 그것도 그는 많이 찔리지 않았을까요? 지금 내가 이래도 되나? 아무리 왕이라도 이건 아니지. 왜? 이스라엘의 왕은 다윗이 아니라 하나님입니다. 아멘. 아멘. 하나님께서 통치하는 나라고 하나님께서 다스리는 백성들입니다. 그게 바로 선민사상 아닙니까? 그게 바로 성도입니다. 교회는 뭡니까? 하나님이 통치하고 다스리고 이끌어 가시고 책임지시겠다고 하는 하나님의 의도가 있고 하나님의 의지가 있는 속에 저와 여러분들이 주님 앞에 마음 놓고 세상에 두려워하지 않고 사는 겁니다. 아멘. 그 두려움은 뭐 때문에 그러는 거죠? 두려워하지 않는 건 뭐 때문에 그래요? 하나님을 믿고 신뢰한다는 것 때문에 세상이 두렵지 않은 겁니다. 아멘. 두려움은 어디서 나옵니까? 죄에서 나오는 거 아닙니까? 죄 때문에 모든 일들이 두려워지는 겁니다. 죄 때문에 거짓말을 치는 것도 죄 때문에 만들어진 두려움입니다. 다윗도 계속 두려워했을 겁니다. 그렇지만 시간이 지나니까 점점 그 두려움은 잊혀지겠죠. 무뎌지는 겁니다.", [[0, 1193.0], [15, 1202.0], [22, 1206.0], [32, 1213.0], [44, 1220.0], [62, 1231.0], [69, 1233.0], [85, 1240.0], [105, 1248.0]]], ["20:57", "죄라는 게 그래요. 죄라는 게 처음에는 두려워서 떨고 있지만 몇 번 몇 번 계속 짓다 보니까 어떤 일이 벌어집니까? 죄에 익숙해져요. 죄에 익숙해진다는 게 무슨 말인지 아십니까? 내가 죄지을 때 떨리는 마음이 안 생긴다는 거예요. 용기 아니에요. 그걸 용기라고 하는 사람은 정말 잘못된 생각입니다. 죄에 뭐 한 거죠? 익숙해진 겁니다. 그래서 자기가 지금 하나님의 자녀라는 신분을 박탈당하려고 잊어먹고 있는 겁니다. 잊어먹으니까 과감성이 생기죠. 그런 거를 누굽니까? 나단을 통해서 하나님이 꾸짖지 않습니까? 네가 왕으로서 그럴 수 있느냐? 네가 내 자녀로서 그럴 수 있느냐? 하면서 역정을 내시는 하나님. 그죠? 나단이가 외쳤지만 하나님이 나단이를 통해서 역정 내시는 거 아닙니까? 그리고 다윗은 그 자리에서 무릎 꿇고 하나님께 회개하기 시작합니다. 그리고 어떤 일이 벌어집니까? 이제부터는 더 이상 죄짓지 않기로 다윗은 마음을 먹죠.", [[0, 1257.0], [21, 1267.0], [41, 1275.0], [60, 1286.0], [63, 1289.0], [87, 1301.0], [96, 1306.0], [111, 1313.0]]], ["21:57", "여러분 죄를 짓고 싶어서 죄를 짓습니까? 죄인이 되기 때문에 죄를 짓고 있다는 것을 시편 51편에 다윗은 너무나 정확하게 고백합니다. 우리 어머니가 나를 낳기 전부터 죄 중에서 나를 잉태하였다. 그래서 나는 죄인으로 태어났다. 그래서 나는 어쩔 수 없이 죄인으로서 죄를 지을 수밖에 없다. 죄에 대해서 죄에 대해서 여러분들 어 정당한 것을 말하는 게 아니에요. 죄를 지을 수밖에 없기 때문에 누가 필요하다는 겁니까? 하나님이 필요하다고 얘기하는 거 아닙니까? 아멘. 내가 죄를 짓지 않을 수 있는 방법은 하나님밖에 없다는 거 아니에요. 아멘. 지금도 그래요. 죄를 다스릴 수 있는 방법은 하나님의 능력밖에 없는 거 아니에요. 예수님의 보혈의 피 아닙니까? 아멘. 그 예수. 그게 바로 뭡니까? 자기 백성을 그들의 죄에서 구원할 자이심이라. 예수입니다.", [[0, 1317.0], [6, 1320.0], [20, 1329.0], [32, 1338.0], [44, 1344.0], [61, 1353.0], [67, 1356.0], [79, 1361.0], [96, 1369.0]]], ["22:56", "그 예수라는 그 예수 때문에 우리가 죄에서 해방되고 우리가 죄에서 벗어날 수 있는 특권이 주어졌다는 걸 아셔야 됩니다. 아멘. 어 여러분 크리스마스에 즐겁고 기쁘고 왜 이렇게 무거운 얘기를 하냐고요? 이 무거운 얘기가 기쁘고 즐거운 얘기가 아닐까요? 이 무거운 얘기가 기쁘고 즐거운 얘기가 아닐까요? 이것 때문에 내가 오늘 자유로웠고 이것 때문에 내가 오늘 자유를 얻은 거 아닙니까? 아멘. 아멘. 그래서 하나님 이제부터 내가, 아, 결코 정죄함이 없나니 누구든지 너를 정죄할 수 없다는 거 아니에요. 생명의 성령의 법이 죄와 사망의 법에서 해방시켰잖아요. 성령님께서 우리를 다스리는 거 아닙니까? 성령님께서 우리를 끌고 가시고 성령님께서 우리를 붙드시는 겁니다. 아멘. 아멘.", [[0, 1376.0], [18, 1386.0], [19, 1388.0], [35, 1397.0], [56, 1407.0], [58, 1408.0], [75, 1417.0], [80, 1421.0]]], ["23:49", "이게 오늘 우리가 받은 혜택입니다. 축복입니다. 그래서 이 문제를 통해서 우리는 뭐가 되죠? 하나님의 자녀가 됐다라는 놀라운 축복에 다시 한번 힘을 얻을 수 있는 용기가 생긴 겁니다. 아멘. 회개해야 된다고요? 그 전에 뭐가 필요하다고요? 회개할 수 있는 기회가 주어졌다는 겁니다. 회개할 수 있는 기회가 누구 때문에? 예수님 때문에. 그분이 오신 것 때문에 우리는 뭐 하게 되죠? 오늘도 회개할 수 있는 기회가 주어졌고 오늘도 주님 앞에 무릎 꿇고 하나님 내가 죄인입니다라고 고백할 수 있는 여유가 생긴 겁니다. 아멘. 여러분들 아시겠습니까? 어 그 여유가 생긴 겁니다. 하나님의 자녀들의 여유는 뭔지 아십니까? 죄를 회개하는 거예요. 죄를 회개하는 게 하나님의 자녀들의 여유입니다. 죄인들의 여유는 뭐지요? 뭐겠습니까? 자기의 잘못을 모르고 아직도 계속 똑같은 죄를 범하는 거죠. 이게 그들의 여유 아닙니까?", [[0, 1429.0], [5, 1432.0], [20, 1439.0], [28, 1443.0], [40, 1451.0], [46, 1453.0], [62, 1461.0], [77, 1469.0], [79, 1471.0], [98, 1482.0]]], ["24:53", "하나님의 자녀들의 여유는 회개할 수 있는 기회가 주어진 겁니다. 아멘. 얼마나 좋습니까? 하나님 내가 죄를 회개하면 용서받을 수 있을까요? 당연하죠. 왜? 내가 회개해서 용서를 받은 게 아니고 예수님의 십자가로 이미 용서받은 거에 대한 내가 뭐 하는 겁니까? 고백하는 거 아닙니까? 여러분 한번 잘 생각해 보십시오. 내가 옆 사람에게 큰 잘못을 저질렀습니다. 그런데 내가 잘못했다고 해야 그 사람이 용서할까요? 그렇게 된다라면 이미 그 사람은 나를 용서할 수 있는 준비가 되어 있는 거 아닙니까? 그 사람이 나를 이미 용서할 준비가 되어 있었기 때문에 내가 오늘 당신 앞에 잘못했다고 용서를 빌 때 그 사람이 다시는 그러지 마. 용서해 주는 겁니다. 근데 그 사람이 날 용서할 마음이 없다고 생각하면 내가 아무리 잘못했다고 해도 그 사람이 용서할까요, 안 할까요? 절대 하지 않습니다. 그러니까 뭐예요? 회개해서 구원받은 게 아니라 예수님의 십자가로 구원받은 겁니다. 아멘.", [[0, 1493.0], [10, 1497.0], [19, 1501.0], [40, 1513.0], [45, 1515.0], [65, 1524.0], [86, 1532.0], [97, 1536.0], [116, 1544.0]]], ["25:51", "회개는 그다음의 문제입니다. 그다음에 이미 구원받은 자의 뭡니까? 뭐예요? 반응입니다. 회개는 구원받은 자의 반응입니다. 여러분 회개를 위해서 구원받는다면 회개는 산 사람이 하는 겁니까? 죽은 사람이 하는 겁니까? 산 사람이 하는 거예요? 죽은 사람이 하는 거예요? 죄의 삯은 뭡니까? 사망 아닙니까? 그럼 죄를 지은 사람들은 다 죽은 거예요, 산 거예요? 죽은 겁니다. 완전하게 죽은 겁니다. 그거를 예수님의 십자가의 보혈로 살려내신 겁니다. 아멘. 그 살려내는 대가는 회개가 아니라 예수님의 십자가의 보혈입니다. 아멘. 아멘. 그걸로 우리가 죄 사함을 얻은 거고 그 죄 사함을 얻은 것에 대해서 우리가 살아나서 하나님 앞에 용서를 빌고 하나님 앞에 잘못을 뉘우치는 겁니다. 그게 뭐예요? 죄 사함 받고 난 다음에 하나님 앞에 내 잘못에 대한 반응입니다. 아멘.", [[0, 1551.0], [10, 1560.0], [14, 1563.0], [27, 1569.0], [38, 1574.0], [54, 1582.0], [61, 1587.0], [71, 1593.0], [94, 1603.0]]], ["26:50", "그거는 죽은 자들은 반응할 수 없습니다. 예수님의 십자가로 살아나야 반응을 하는 겁니다. 아멘. 여러분 아시겠습니까? 그래 반응을 하는 겁니다. 살아났어야 잘못했다고 용서를 비는 거 아닙니까? 살아났어야 뭐 하는 거죠? 그렇죠? 하나님 앞에 눈물을 흘릴 거 아닙니까? 죽은 자가 어찌 눈물을 흘리겠습니까? 아, 우리는 완전히 죽은 겁니다. 여러분 이해되십니까? 죄로 인해서 우리는 완전히 죽은 겁니다. 완전히 죽었다는 건 뭐죠? 아, 우리의 영혼이 살아날 이유가 없고 살아날 능력이 내 안에 없다는 거예요. 그래서 누가 필요하다는 겁니까?", [[0, 1610.0], [12, 1618.0], [13, 1619.0], [25, 1628.0], [41, 1637.0], [48, 1642.0], [58, 1647.0], [70, 1655.0]]], ["27:37", "하나님의 아들 예수님이 필요하다는 거예요. 아멘. 거기에 오늘 예수님이 주의 아들로 이 땅에 오신 겁니다. 그리고 그다음에 약속된 게 뭐죠? 보라 처녀가 잉태하여 아들을 낳을 것이요 그의 이름은 임마누엘이라 하리라. 이 임마누엘은 무슨 말입니까? 어디라고 나오죠? 이를 번역한즉, 다 같이 시작. 하나님이 우리와 함께 계시다 함이라. 아멘. 아멘. 하나님이 우리와 함께 계시다. 그죠? 하나님이 우리와 함께 계시다고 하는 겁니다. 그럼 지금까지 하나님이 우리와 함께 안 계셨을까요? 계셨죠. 문제는 내가 못 느꼈다는 거죠. 문제는 내가 못 느꼈다는 거죠. 예수님도 함께 계셨잖아요. 제자들과. 그렇지만 떨어져 있을 땐 두려웠죠. 성령님께서는 어디에 계십니까? 내 안에 계시죠. 그니까 내가 어디를 가든간에 하나님의 약속이 뭡니까?", [[0, 1657.0], [6, 1660.0], [15, 1667.0], [26, 1672.0], [41, 1679.0], [52, 1685.0], [67, 1692.0], [81, 1700.0], [86, 1702.0]]], ["28:29", "내가 너와 함께 있는 거야. 그게 약속입니다. 아멘. 주님 안 보이잖아요. 네 안에 있기 때문에 그래. 네 속에 있어서 그래. 그래서 예수 믿는 사람들은 하나님이 우리를 다스리실 겁니다. 아멘. 아멘. 이 다스리심에 우리는 거기에 뭡니까? 아, 그렇죠. 정복당하는 거죠. 다스림을 당하는 거고 통치를 당하는 겁니다. 당한다니까 좀 이상한 말로 들리지만 왜, 하나님이 나를 통치하시는 거죠. 그게 바로 뭡니까? 하나님의 나라입니다. 그럼 하나님의 나라가 어디 있냐? 너희 안에 있다고 안 합니까? 여기 있다 저기 있다고도 못하리니 하나님의 나라는 너희 안에 있느니라. 그러니까 사람들이 뭐라 그래요? 하나님 나라는 어디 있다? 어디 있다? 어디 있다? 어디 있다? 여러분, 지금은 지금은 더 신앙이 나빠졌을지도 모르지만 어떻게 보면 성경을 좀 더 잘 배울 수도 있습니다.", [[0, 1709.0], [8, 1714.0], [20, 1719.0], [29, 1724.0], [35, 1728.0], [52, 1737.0], [70, 1744.0], [88, 1753.0], [94, 1755.0], [103, 1763.0]]], ["29:26", "과거에는 하나님 나라 하면 다 뭐라고 합니까? 천국 갔다 온 사람들. 천국에는 뭐가 있더라, 뭐가 있더라, 뭐가 있더라. 야, 거기 그래서 누가 와서 간증하면 막 바글바글 모였던 그 시대. 그게 먹혔던 때가 있죠. 왜? 그 사람이 어떻게 엉성한 걸 봤던 꿈을 꿨던 뭐 하든 주의 나라를 봤다고 하면 와서 그러죠. 그거를 성경에서 바울은 뭐라고 얘기합니까? 내가 삼층천에 다녀왔다는 거죠. 내가 천국에 갔다 왔다는 거 아닙니까? 낙원에 갔다 왔다는 거. 그거를 얘기하면서 뭐라 합니까? 그럼 얘기 좀 해 봐. 갔다 왔는데 얘기를 왜 못 해? 왜 못하지요? 이 땅에서는 한 번도 볼 수 없는 것이 거기에 있는데 어떻게 설명을 합니까? 그러니까 대부분 뭐와 같은 거, 뭐와 같은 거, 뭐와 같은 거라고 얘기하지 그거는 아니에요. 그게 어디서 나오죠? 계시록에 나오잖아요. 뭐와 비슷한 거, 뭐와 비슷한 거 이런 거잖아요. 그렇지만 그거는 아닙니다. 그렇죠? 설명할 수 있는 최선입니다.", [[0, 1766.0], [11, 1771.0], [34, 1782.0], [55, 1792.0], [65, 1797.0], [82, 1803.0], [99, 1811.0], [119, 1820.0]]], ["30:28", "그러니까 바울은 아예 뭡니까? 그런 이상한 얘기 하지 말고 왜 천국이라는 것을 가서만 보느냐? 이미 하나님의 나라가 임하였느니라. 아멘. 우리가 기도할 때 응답받는 거, 우리가 기도할 때 죄 사함을 받는 거, 우리가 기도할 때 병 낫는 거, 우리가 기도할 때 죽은 자가 살아나는 거. 아멘. 이런 걸 보면서도 하나님의 나라가 여기 있다고 말해야 되지 않겠느냐. 그게 주께서 우리에게 말씀하시는 겁니다. 아멘. 어, 그래서 뭐죠? 나사렛 예수 이름으로 명하노니라고 할 때 사단이 떠나가는 걸 보지 않느냐? 떠나가죠. 당연히. 왜? 하나님의 나라가 통치하시니까. 누굴 통해서? 하나님께서 우리를 통해서 통치하시잖아요. 그래서 우리에게 뭐가 있습니까? 하나님의 주권이 양도되고 있는 겁니다. 하나님의 주권이 양도되고 있는 거예요. 그래서 하나님의 주권이 다 뭘로 가죠? 하나님의 통치에 지배받는 성도들의 권위로 가죠.", [[0, 1828.0], [14, 1836.0], [18, 1839.0], [45, 1848.0], [55, 1853.0], [61, 1857.0], [76, 1864.0], [83, 1869.0], [91, 1874.0], [104, 1881.0]]], ["31:27", "그죠? 그래서 우리 보고 바울은 뭐라 합니까? 아, 우리의 시민권은 하늘에 있는지라고 얘기하죠. 그 하늘에 있다는 건 장소적인 개념도 되지만 하나님이 너를 붙들고 있어. 하나님이 너를 다스리고 있어. 하나님이 너와 함께하고 있어. 아멘. 그걸 얘기하는 거예요. 거기서 우리는 뭐지요? 예수 믿고 어떻게 좌절이 가능해? 예수 믿고 어떻게 절망이 가능해? 예수 믿고 어떻게 무너질 수가 있어? 네 안에 하나님의 성령이 거기 계시는데. 그렇지 않습니까? 그래서 자꾸 뭐가 되죠? 어 우리를 다 자꾸 불일 듯 일어나게 만들어 내시고 우리를 자꾸 살려내시기 위한 것이 뭡니까? 하나님의 나라가 왕성하고 강성하게 만드는 거. 그게 결국은 뭐죠? 하나님의 말씀이 수많은 사람들에게 점점 넓어져 가고 퍼져 가는 겁니다.", [[0, 1887.0], [15, 1896.0], [32, 1905.0], [33, 1906.0], [53, 1915.0], [73, 1923.0], [82, 1928.0], [91, 1933.0]]], ["32:21", "그게 하나님의 영역이 구체적으로 넓어져 가는 걸 보이는 겁니다. 그걸 우리는 뭐라 하죠? 그렇죠. 복음을 전하는 것으로 그걸 이해하지만은요. 하나님의 영역이 커지는 거죠. 그래서 옛날에는 그런 얘기했잖아요. 북한만 전도되면 주님의 나라가 온다. 그게 뭐죠? 아직도 북한에는 복음이 들어가지 않았다라고 하는 거 아닙니까? 들어가긴 들어갔지만 전체가 이렇게 예배드릴 수 있는 자유가 없는 거잖아요. 그렇게 되면 주의 나라가 오, 주의 나라가 오리라. 예수님이 구름 타고 오시리라 하고 얘기하는 게 그 범입니다. 하나님의 범입니다. 마태복음 마지막 장으로 가 가지고 우리가 결론을 맺읍시다. 28장 16절부터. 열한 제자가 갈릴리에 가서 예수께서 지시하신 산에 이르러 예수를 뵈옵고 경배하나 아직도 의심하는 자들이 있더라. 예수께서 나아와 말씀하여 이르시되 하늘과 땅의 모든 권세를 내게 주셨으니 그러므로 너희는 가서 모든 민족을 제자로 삼아 아버지와 아들과 성령의 이름으로 세례를 베풀고 내가 너희에게 분부한 모든 것을 가르쳐 지키게 하라. 볼지어다 내가 세상 끝날까지 너희와 항상 함께 있으리라 하시니라. 아멘. 아멘. 여러분 이 내용이 뭡니까? 이 내용이 예수님께서 승천하시기 전에 마지막으로 제자들에게 명령한 그 명령도 되고 대명령도 됩니다. 근데 이 안에 여러분들 가장 중요하게 봐야 되는 게 뭔 줄 아십니까? 복음을 전하는 것이 1번이 아닙니다.", [[0, 1941.0], [19, 1951.0], [33, 1958.0], [51, 1966.0], [71, 1977.0], [79, 1985.0], [89, 1994.0], [106, 2002.0], [124, 2009.0], [144, 2019.0], [154, 2026.0]]], ["33:53", "여기서 말하는 가장 중요한 1번은 뭐냐면 복음을 전할 수 있는 영역이 세계가 됐다는 거예요. 전 세계가요. 복음을 전할 수 있는 영역이. 왜요? 거기에 뭐가 있다는 거예요? 하나님의 영이 운행하시는 거죠. 성령께서 거기도 거기도 역사하시는 겁니다. 그래서 우리가 어디든지 들어가면 그 안에 누가 계신다는 거예요? 하나님이 우리를 지배하고 하나님이 우리를 통치하고 다스리고 이끌어 가시는 하나님의 나라가 형성된다는 겁니다. 아멘. 아멘. 그래서 어느 나라든 어느 불모지가 됐든 왜 선교사들이 목숨 걸고 막 들어간 줄 아십니까? 그 안에 주의 나라가 이미 계시니까요. 하나님의 나라가 이미 있으니까요. 그게 오늘 마태복음 28장에서 하는 얘기입니다. 그래서 빨리 전도하러 가자. 대명령이다. 얼른 가서 복음을 전하자. 그게 1번이 아니고 우리가 어디든지 갈 수 있는 조건과 갈 수 있는 자격이 주어졌다는 겁니다.", [[0, 2033.0], [16, 2043.0], [22, 2046.0], [35, 2053.0], [57, 2066.0], [59, 2067.0], [79, 2077.0], [83, 2078.0], [97, 2086.0]]], ["34:55", "아멘. 아멘. 북한도 마찬가지입니다. 목숨 걸고 들어가면 전도가 된다는 거 아니에요. 왜? 거기도 하나님이 계시니까. 거기도 하나님이 계신다는 거, 이 내용 속에서 만들어지는 겁니다. 이 사람들이 그래요. 북한에는 복음이 없다. 북한에는 하나님이 안 계신다. 아니요. 여기서 이미 말씀하고 있잖아요. 어디까지 뭐라고요? 내가 너희에게 분부한 모든 것을 가르쳐 지키게 하라. 가르쳐 지키게 하라. 볼지어다. 내가 세상 끝날까지 너희와 항상 함께 있으리라. 그죠? 뭘 가지고요? 하늘과 땅의 모든 권세를 내게 주셨으니. 예수님에게 주셨죠. 그 예수님이 누구한테 준 거예요? 제자들에게. 제자들이 누구한테 준 겁니까? 사도들에게. 또 누구한테? 우리까지. 우리까지. 그래서 사도행전에 어 사도행전의 마지막을 이어가는 액체 의식구를 말하는 게 그거예요. 왜?", [[0, 2095.0], [4, 2100.0], [23, 2109.0], [40, 2117.0], [61, 2129.0], [78, 2137.0], [85, 2142.0]]], ["35:52", "계속 끊임없는 교회가 지어지고 형성돼서 사도행전의 교회로만 끝내지 않고 그다음으로 29장 30장 31장 32장을 우리가 할 수 있도록 만들어내는 교회. 그게 바로 뭡니까? 끝날까지 내가 너희와 항상 함께 있으리라. 그래서 거침없이 달려가서 선교의 복음을 증거할 수 있는 거. 그거는 우리에게 사명이 아니라 하나님이 이미 열어 놓으신 것에. 내가 거기도 있어. 너희들이 와. 내가 그쪽도 있어. 너희들이 와. 거기 가면 복음을 전하면 사람들이 움직일까요? 내가 있는데 왜 안 움직여? 너희들이 전해. 이게 바로 선교적 사명입니다. 여러분들 아시겠습니까? 이걸 누가 못한 겁니까? 유대인들이 못한 거예요. 유대인들의 약점이 뭐예요? 선민에 대한 사명은 있는데 유대인들의 약점이 선교적 사명이 없잖아요.", [[0, 2152.0], [13, 2160.0], [23, 2165.0], [38, 2173.0], [53, 2181.0], [74, 2192.0], [86, 2200.0]]], ["36:46", "선민의 사명만 있어. 이게 교회에도 약점입니다. 내가 성도의 사명은 있는데 선교의 사명이 없어요. 교회 가장 중요한 건 성도의 사명이지만 그 성도가 뭐 해야 되죠? 선교적 사명을 감당하는 교회가 되셔야 돼요. 아멘. 그럴 때 교회는 부흥하고 교회는 큽니다. 아멘. 왜 자꾸 선민의 사명만 있습니까? 성도의 사명만. 나는 하나님의 자녀입니다. 나는 하나님 앞에 구원받은 백성입니다. 그것이 어디로 가야 됩니까? 나도 그 백성처럼 너희도 그 백성이 되라고 하는. 이제는 뭡니까? 나가서 복음을 증거하는 것으로 선교적 사명을 만들어 내는 하나님의 백성의 세종월드교회 꼭 되시길 바랍니다. 아멘. 오늘 이것을 우리가 놓치는 순간 우리는 성도로서의 사명은 완성될지 모르지만 더 이상 교회는 부흥하지 않습니다. 왜? 앞으로는요. 지금까지도 마찬가지지만 선교적 사명을 안고 있는 교회가 부흥합니다.", [[0, 2206.0], [6, 2210.0], [23, 2218.0], [31, 2223.0], [43, 2229.0], [60, 2239.0], [75, 2246.0], [82, 2250.0], [99, 2260.0]]], ["37:45", "아멘. 우리 교회 여기 꽉 채울 수 있는 방법 뭐지요? 나가서 복음 증거하는 겁니다. 아멘. 대학생들은 학교에서 또 청년 장년들은 직장에서 또 뭡니까? 그렇죠. 나이 먹은 나이 드신 분들은 또 가까운 데 이웃에게 또 옆 사람에게 옆 친구에게 우리 교회 가자 라고선 앉혀 놓고 너도 예수 믿고 하나님의 자녀가 돼야 돼. 이러면서 저들에게도 예수 그리스도, 너를 위해서 오신 예수님, 너의 죄를 깨끗하게 씻기 위해서 오신 예수님, 너와 함께 하나님의 나라를 상급으로 주려고 하시는 예수 그리스도. 그분이 여러분들의 입을 통해서 증거되는 세종월드교회 되시기를. 선교적 사명 놓치지 마십시오. 아멘. 아멘. 유대인들이 이거를 놓치는 순간부터 저들에게는 더 이상 하나님이 그들에게 개입 안 하십니다. 누구에게? 그래서 그 문을 이방인에게 돌린 겁니다. 이방인에게. 그래서 사도행전은 큰 사도가 두 사람이 있죠. 하나가 누굽니까? 베드로입니다. 베드로는 뭐죠? 유대인들을 향한 그리스도의 복음입니다. 바울은 뭐죠? 이방인들을 향한 하나님의 복음입니다. 그래서 사실은 전반전에는 베드로가 많은 영향력을 주지만 중반도 되기 전부터 계속은 누굽니까? 바울을 통해서 엄청난 영향력을 주는 게 이방인들을 향한 복음의 전도입니다. 이 선교적 사명을 놓치는 순간 교회는 이미 그 힘을 잃어버립니다. 여러분, 우리가 성령에 충만한 거, 영혼을 구원하는 일에 앞장설 때 오늘 힘을 받을 수 있고 오늘 하나님을 더", [[0, 2265.0], [15, 2271.0], [32, 2279.0], [50, 2287.0], [64, 2294.0], [78, 2303.0], [88, 2308.0], [107, 2318.0], [123, 2327.0], [135, 2334.0], [149, 2342.0], [163, 2351.0]]], ["39:18", "은혜를 받을 수 있고 새롭게 시작하는 주님의 거룩한 백성의 성탄절의 의미를 깨달을 수 있습니다. 아멘. 그죠? 그거 잊어먹지 마십시오. 온 세상을 위해서 오신 예수 그리스도. 수많은 영혼들에게 하나님의 복음으로 살려내려고 하는 예수 그리스도. 그분 때문에 아 주어진 오늘 우리가 받아야 될 혜택. 하나님의 자녀들 잊어먹지 마시고 오늘 내가 선교적 사명을 감당하고 있는가? 우리 세종월드교회는 선교적 사명을 감당하고 있는가? 그거 찾아보시기 바랍니다. 오늘 그래서 유대인처럼 무너지지 않고 이방인으로서 다시 한번 하나님의 자녀, 제2의 유대인이죠. 우리가 제2의 유대인. 그러면서 다시 한번 하나님 앞에 온전히 세워져서 선교적 사명을 감당하고 예수 그리스도의 십자가의 보혈과 그분의 오심을 만민에게 선포하고 전할 수 있는 오늘 그 크리스마스 성탄절이 되시기를 주의 이름으로 축복합니다.", [[0, 2358.0], [15, 2366.0], [25, 2371.0], [38, 2379.0], [53, 2387.0], [61, 2393.0], [75, 2401.0], [89, 2408.0]]]];
+const toSec=t=>t.split(':').reduce((a,b)=>a*60+ +b,0);
+const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const S=T.map(([t])=>toSec(t));
+const W=T.map(([,x])=>x.split(/\s+/).filter(Boolean));
+// 단어별 시작 시간: 자막 구간 시작점([단어순번, 초])이 있으면 그 사이를, 없으면 문단 전체를 글자 수 비율로 나눔
+const WT=W.map((ws,i)=>{const end=i+1<S.length?S[i+1]:END;const A=(T[i][2]&&T[i][2].length)?T[i][2]:[[0,S[i]]];const out=new Array(ws.length);
+  A.forEach(([w0,a],k)=>{const w1=k+1<A.length?A[k+1][0]:ws.length,b=k+1<A.length?A[k+1][1]:end;const part=ws.slice(w0,w1);const tot=part.reduce((n,w)=>n+w.length+1,0)||1;let c=0;part.forEach((w,m)=>{out[w0+m]=a+(b-a)*c/tot;c+=w.length+1;});});
+  for(let j=0;j<ws.length;j++)if(out[j]==null)out[j]=j?out[j-1]:S[i];return out;});
+const list=document.getElementById('list'), scroller=document.getElementById('scroll');
+list.innerHTML=T.map(([t],i)=>`<div class="seg" data-i="${i}"><div class="av">임</div><div><div class="who">임헌규 목사<button data-s="${S[i]}">${t}</button></div><div class="tx"></div></div></div>`).join('');
+const segs=[...list.children];
+function renderTx(i,k){const tx=segs[i].querySelector('.tx');tx.innerHTML=W[i].map((w,j)=>{let h=esc(w);if(k&&w.includes(k))h=h.split(esc(k)).join('<mark>'+esc(k)+'</mark>');return `<span class="w" data-i="${i}" data-j="${j}">${h}</span>`;}).join(' ');}
+T.forEach((_,i)=>renderTx(i,''));
+const q=document.getElementById('q'),cnt=document.getElementById('cnt');
+q.addEventListener('input',()=>{const k=q.value.trim();let n=0;segs.forEach((el,i)=>{renderTx(i,k);const ok=!k||T[i][1].includes(k);el.classList.toggle('hide',!ok);if(k&&ok)n++;});cnt.textContent=k?`'${k}' ${n}개 구간`:'';});
+
+/* ---- 유튜브 플레이어 ---- */
+let player=null, ready=false, pending=null;
+const START=(()=>{const m=location.hash.match(/t=(\d+)/);return m?+m[1]:S[0];})();
+const lsGet=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d;}catch(e){return d;}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}};
+let lastSave=0;
+function saveProg(t,force){if(!force&&Date.now()-lastSave<5000)return;lastSave=Date.now();const P=lsGet('sermon-progress',{});const o=P[VID]||{};const dur=(player&&player.getDuration&&player.getDuration())||END;P[VID]={t:Math.floor(t),at:Date.now(),done:o.done||t/dur>=0.9};lsSet('sermon-progress',P);}
+const bm=document.getElementById('bm');
+const drawBm=()=>{const on=lsGet('sermon-saved',[]).includes(VID);bm.classList.toggle('on',on);bm.textContent=on?'★ 저장됨':'☆ 저장';};
+bm.onclick=()=>{let s=lsGet('sermon-saved',[]);s=s.includes(VID)?s.filter(v=>v!==VID):[VID,...s];lsSet('sermon-saved',s);drawBm();};
+drawBm();
+const tag=document.createElement('script');tag.src='https://www.youtube.com/iframe_api';document.head.appendChild(tag);
+window.onYouTubeIframeAPIReady=()=>{player=new YT.Player('yt',{videoId:VID,playerVars:{playsinline:1,rel:0,start:START},events:{onReady:()=>{ready=true;if(pending!=null){seek(pending);pending=null;}}}});};
+function seek(t){if(!ready){pending=t;return;}player.seekTo(Math.max(0,t-0.5),true);player.playVideo();}
+
+/* ---- 재생 위치에 맞춰 스크립트 따라가기 ---- */
+let follow=true, lastI=-1, lastW=null, userScrollAt=0;
+/* ---- 설정: 글자 크기 ---- */
+(()=>{const sizes=[[0.88,'가',13],[1,'가',15],[1.15,'가',17],[1.3,'가',19],[1.5,'가',21]];
+  let cur=1; try{const v=parseFloat(localStorage.getItem('sermon-font'));if(v)cur=v;}catch(e){}
+  const box=document.getElementById('fsz');
+  const apply=v=>{cur=v;document.documentElement.style.setProperty('--fz',v);try{localStorage.setItem('sermon-font',v);}catch(e){}box.innerHTML=sizes.map(([z,t,px])=>`<button data-z="${z}" class="${z===cur?'on':''}" style="font-size:${px}px" aria-label="글자 크기 ${Math.round(z*100)}%">${t}</button>`).join('');};
+  box.onclick=e=>{const b=e.target.closest('button');if(b)apply(+b.dataset.z);};
+  document.getElementById('gear').onclick=()=>document.getElementById('setp').classList.toggle('on');
+  apply(cur);})();
+const fbtn=document.getElementById('follow');
+fbtn.onclick=()=>{follow=!follow;fbtn.classList.toggle('on',follow);fbtn.textContent=follow?'따라가기 ON':'따라가기 OFF';if(follow)lastI=-1;};
+scroller.addEventListener('touchmove',()=>userScrollAt=Date.now(),{passive:true});
+scroller.addEventListener('wheel',()=>userScrollAt=Date.now(),{passive:true});
+function locate(t){let i=0;for(let k=0;k<S.length;k++)if(S[k]<=t)i=k;let j=0;WT[i].forEach((wt,k)=>{if(wt<=t)j=k;});return [i,j];}
+setInterval(()=>{
+  if(!ready||!player.getPlayerState)return; const st=player.getPlayerState(); if(st!==1&&st!==3)return;
+  const t=player.getCurrentTime(); saveProg(t); if(t<S[0]-1)return;
+  const [i,j]=locate(t);
+  if(i!==lastI){segs.forEach(s=>s.classList.remove('now'));segs[i].classList.add('now');lastI=i;
+    if(follow&&Date.now()-userScrollAt>4000&&document.getElementById('txt').classList.contains('on')){const r=segs[i].offsetTop-8;scroller.scrollTo({top:r,behavior:'smooth'});}}
+  const w=segs[i].querySelector(`.w[data-j="${j}"]`); if(w!==lastW){if(lastW)lastW.classList.remove('say');if(w)w.classList.add('say');lastW=w;}
+},250);
+
+window.addEventListener('pagehide',()=>{try{if(ready)saveProg(player.getCurrentTime(),true);}catch(e){}});
+document.addEventListener('visibilitychange',()=>{try{if(document.hidden&&ready)saveProg(player.getCurrentTime(),true);}catch(e){}});
+
+
+/* ---- 듣기 모드: 영상은 작게, 자막은 크게 ---- */
+const fmtT=s=>{s=Math.max(0,Math.floor(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=String(s%60).padStart(2,'0');return h?`${h}:${String(m).padStart(2,'0')}:${x}`:`${m}:${x}`;};
+const ppBtn=document.getElementById('pp'), tmEl=document.getElementById('tm'), tdEl=document.getElementById('td'), skEl=document.getElementById('sk');
+let dragging=false;
+function setMini(on){document.body.classList.toggle('mini',on);lsSet('sermon-mini',on);document.getElementById('lm').textContent=on?'🎬 영상 크게':'🎧 듣기 모드';}
+document.getElementById('lm').onclick=()=>setMini(!document.body.classList.contains('mini'));
+document.getElementById('ex').onclick=()=>setMini(false);
+ppBtn.onclick=()=>{if(!ready){pending=START;return;}const st=player.getPlayerState();if(st===1||st===3)player.pauseVideo();else player.playVideo();};
+const jump=d=>{if(!ready)return;player.seekTo(Math.max(0,player.getCurrentTime()+d),true);};
+let SKIP=10; try{const v=parseInt(localStorage.getItem('sermon-skip'));if(v)SKIP=v;}catch(e){}
+const bkB=document.getElementById('bk'), fwB=document.getElementById('fw'), skp=document.getElementById('skp');
+function setSkip(v){SKIP=v;try{localStorage.setItem('sermon-skip',v);}catch(e){}bkB.textContent='-'+v;fwB.textContent='+'+v;bkB.setAttribute('aria-label',v+'초 뒤로');fwB.setAttribute('aria-label',v+'초 앞으로');
+  skp.innerHTML=[5,10,15,30].map(s=>`<button data-s="${s}" class="${s===SKIP?'on':''}" style="font-size:13px;min-width:46px">${s}초</button>`).join('');}
+skp.onclick=e=>{const b=e.target.closest('button');if(b)setSkip(+b.dataset.s);};
+bkB.onclick=()=>jump(-SKIP); fwB.onclick=()=>jump(SKIP);
+setSkip(SKIP);
+skEl.addEventListener('input',()=>{dragging=true;document.getElementById('line').style.setProperty('--p',(skEl.value/10)+'%');const dur=(ready&&player.getDuration())||END;tmEl.textContent=fmtT(skEl.value/1000*dur);});
+skEl.addEventListener('change',()=>{dragging=false;if(!ready)return;const dur=player.getDuration()||END;userScrollAt=0;player.seekTo(skEl.value/1000*dur,true);});
+setInterval(()=>{if(!ready||!player.getPlayerState)return;const st=player.getPlayerState();ppBtn.textContent=(st===1||st===3)?'❚❚':'▶';const dur=player.getDuration()||END, t=player.getCurrentTime();tdEl.textContent=fmtT(dur);if(!dragging){tmEl.textContent=fmtT(t);skEl.value=Math.round(t/dur*1000);document.getElementById('line').style.setProperty('--p',(skEl.value/10)+'%');}},500);
+tdEl.textContent=fmtT(END);
+if(lsGet('sermon-mini',false)) setMini(true);
+document.getElementById('mtitle').textContent=document.querySelector('.head h1').textContent;
+
+/* ---- 단어·시간 누르면 그 위치부터 재생 ---- */
+list.addEventListener('click',e=>{
+  const w=e.target.closest('.w'); if(w){userScrollAt=0;seek(WT[+w.dataset.i][+w.dataset.j]);return;}
+  const b=e.target.closest('.who button'); if(b){userScrollAt=0;seek(+b.dataset.s);}
+});
+
+/* ---- 탭 / 구간 바로가기 ---- */
+const tabs=document.querySelectorAll('.tabs button');
+function show(t){tabs.forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===t));scroller.scrollTop=0;}
+tabs.forEach(b=>b.onclick=()=>show(b.dataset.t));
+document.querySelectorAll('.chap a').forEach(a=>a.onclick=e=>{e.preventDefault();show('txt');lastI=-1;userScrollAt=0;seek(+a.dataset.s);});
+</script>
+</body>
+</html>
